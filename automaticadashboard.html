@@ -1,0 +1,2469 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aviator Pro · Automáticabet — Dashboard</title>
+    <link rel="icon" href="img/automatica.jpg">
+    <meta property="og:image" content="img/automatica.jpg">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+    <script>window.AP_PLAT="automatica";</script>
+    <script src="js/plat.js"></script>
+
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #0b0f19; color: #f3f4f6; overflow-x: hidden; }
+        .font-mono-custom { font-family: 'JetBrains Mono', monospace; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #334155; }
+        
+        .glow-pink  { box-shadow: 0 0 18px rgba(236,72,153,0.4); }
+        .glow-green { box-shadow: 0 0 18px rgba(34,197,94,0.4); }
+        .glow-amber { box-shadow: 0 0 18px rgba(251,191,36,0.4); }
+        .glow-blue  { box-shadow: 0 0 12px rgba(59,130,246,0.3); }
+        .glow-red   { box-shadow: 0 0 18px rgba(225,29,72,0.4); }
+        
+        .sidebar-transition { transition: transform 0.32s cubic-bezier(0.4,0,0.2,1); }
+        .screen { display: none; animation: fadeIn 0.3s ease; }
+        .screen.active { display: block; }
+        
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+        
+        .candle-card {
+            border-radius: 8px;
+            padding: 8px 4px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            transition: transform .2s;
+            cursor: default;
+            user-select: none;
+            font-weight: 800;
+        }
+        .candle-card:hover { transform: scale(1.07); z-index: 10; }
+        .candle-card.newest { border: 2px solid rgba(255,255,255,0.8); animation: pulse2 2s infinite; }
+        
+        .bg-blue-candle { background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%); color: white; text-shadow: 0 1px 2px rgba(0,0,0,0.5); }
+        .bg-purple-candle { background: linear-gradient(135deg, #581c87 0%, #a855f7 100%); color: white; text-shadow: 0 1px 2px rgba(0,0,0,0.5); }
+        .bg-pink-candle { background: linear-gradient(135deg, #831843 0%, #ec4899 100%); color: white; text-shadow: 0 1px 2px rgba(0,0,0,0.5); }
+        
+        .sig-row { animation: slideDown .25s ease; }
+        @keyframes slideDown { from { opacity:0; transform:translateY(-8px); } to { opacity:1; transform:translateY(0); } }
+        @keyframes pulse2 { 0%,100% { box-shadow: 0 0 0 0px rgba(255,255,255,0.4); } 50% { box-shadow: 0 0 0 4px rgba(255,255,255,0); } }
+        .pulse2 { animation: pulse2 2s infinite; }
+
+        /* Telas retangulares/mobile em modo retrato: mantém os grupos de 3 colunas
+           (Saída Segura Azul/Roxo/Rosa e os 3 Bots) lado a lado, igual ao desktop,
+           só compactando padding/fonte pra caber sem quebrar feio uma embaixo da outra. */
+        @media (max-width: 480px) {
+            .grid-cols-3.compact-mobile { gap: 0.5rem; }
+            .grid-cols-3.compact-mobile > div { padding: 0.5rem !important; border-radius: 0.75rem; }
+            .grid-cols-3.compact-mobile .text-2xl { font-size: 1rem; }
+            .grid-cols-3.compact-mobile .text-3xl { font-size: 1.25rem; }
+            .grid-cols-3.compact-mobile .text-[10px] { font-size: 8px; }
+        }
+    
+        .gale-toggle{display:flex;flex-direction:column;justify-content:center;gap:4px;padding:0 9px;border-radius:10px;background:#0f172a;border:1px solid #1e293b;cursor:pointer;min-height:44px}
+        .gale-toggle span{display:block;width:3px;height:16px;border-radius:2px;background:#64748b;transition:background .2s}
+        .gale-toggle:hover span,.gale-wrap.open .gale-toggle span{background:#38bdf8}
+        .gale-toggle{flex-direction:row;align-items:center}
+        .gale-panel{display:none}
+        .gale-wrap.open .gale-panel{display:grid;animation:fadeIn .25s ease}
+
+.v10-audit{max-width:1200px;margin:18px auto;padding:16px;border:1px solid #253652;border-radius:18px;background:#071122;color:#bac9de;font:12px/1.65 Inter,Arial,sans-serif}
+.v10-audit summary{cursor:pointer;color:#67d4ff;font-weight:800;font-size:14px}
+.v10-audit p{margin:10px 0}.v10-audit label{display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 12px 8px 0}
+.v10-audit input{max-width:100%;color:#cce6fc;background:#101e32;padding:8px;border-radius:8px;border:1px solid #2b405f}
+.v10-audit button{background:#143f5c;color:#d2f2ff;border:1px solid #2b83af;padding:10px 15px;margin:8px 8px 8px 0;border-radius:10px;font-weight:700;cursor:pointer}
+.v10-audit button:disabled{opacity:.4;cursor:default}.v10-table{width:100%;border-collapse:collapse;margin:12px 0;white-space:nowrap}.v10-table th,.v10-table td{border-bottom:1px solid #253652;padding:9px;text-align:left}
+.v10-evidence,.v10-stats{padding:10px 12px;margin:8px 0 12px;border:1px solid #20334d;border-radius:10px;font:11px/1.6 Inter,Arial,sans-serif;overflow-wrap:anywhere;color:#91c6e3}
+.v10-stats{color:#adbfcc}.v10-warning{color:#f5c877}
+@media(max-width:650px){.v10-audit{margin:12px;padding:12px}}
+/* Interface simplificada: preserva IDs internos, remove os blocos circulados. */
+.v10-audit,.v10-evidence,.v10-stats{display:none!important}
+#session-uptime{white-space:nowrap;font-variant-numeric:tabular-nums;color:#38bdf8}
+#screen-bot10x main>div>div:first-child{flex-wrap:wrap;gap:12px}
+#screen-bot10x main>div>div:first-child>div:first-child>div:first-child{white-space:nowrap;flex-shrink:0;font-size:20px}
+#screen-bot10x main>div>div:first-child>div:first-child{min-width:0}
+@media(max-width:480px){#screen-bot10x main>div>div:first-child>div:first-child{width:100%}}
+</style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen">
+
+<header class="border-b border-slate-800 bg-slate-900/80 backdrop-blur-md sticky top-0 z-40 px-4 py-3">
+    <div class="max-w-7xl mx-auto flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3 cursor-pointer" onclick="goScreen('dashboard')">
+            <div class="rounded-xl overflow-hidden shadow-[0_0_15px_rgba(236,72,153,0.3)]">
+                <img src="img/automatica.jpg" class="w-10 h-10 object-cover rounded-xl">
+            </div>
+            <div>
+                <h1 class="text-lg font-extrabold tracking-wider bg-gradient-to-r from-pink-500 via-purple-500 to-indigo-400 bg-clip-text text-transparent">AVIATOR PRO</h1>
+                <span id="ap-chip" style="display:inline-block;margin-top:2px;padding:1px 9px;border-radius:999px;border:1px solid #3b82f666;background:#3b82f61f;color:#e2e8f0;font:600 9px/1.6 system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase">Automáticabet</span>
+                <p class="text-[10px] text-slate-400 font-medium" id="screen-label">Dashboard Principal</p>
+                <p class="text-[9px] text-slate-600 font-mono-custom">build 14 · amarelo/vermelho + pague/tome · <span id="session-uptime" title="Tempo desde a abertura desta página">00:00:00</span></p>
+            </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+            <button id="btn-back" onclick="goScreen('dashboard')" class="hidden bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold py-2 px-3 rounded-xl border border-slate-700 flex items-center gap-1.5 transition-all">
+                <i class="fa-solid fa-arrow-left"></i> Voltar
+            </button>
+            <button onclick="openPatternsMode('day')" class="relative group bg-slate-800 hover:bg-slate-700 text-white font-semibold py-2 px-3 rounded-xl border border-slate-700 hover:border-pink-500/50 transition-all text-xs flex items-center gap-2">
+                <span class="absolute -top-1 -right-1 flex h-2.5 w-2.5">
+                    <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-pink-400 opacity-75"></span>
+                    <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-pink-500"></span>
+                </span>
+                <i class="fa-solid fa-clock-rotate-left text-pink-400"></i>
+                Padrões <span class="text-pink-400 font-mono-custom" id="patterns-badge-count">0</span>
+            </button>
+            <button onclick="openPatternsMode('reset')" class="relative group bg-slate-800 hover:bg-slate-700 text-white font-semibold py-2 px-3 rounded-xl border border-slate-700 hover:border-emerald-500/50 transition-all text-xs flex items-center gap-2">
+                <i class="fa-solid fa-rotate text-emerald-400"></i>
+                Reset <span class="text-emerald-400 font-mono-custom" id="reset-badge-count">0</span>
+            </button>
+            <button onclick="openPatternsMode('time')" class="relative group bg-slate-800 hover:bg-slate-700 text-white font-semibold py-2 px-3 rounded-xl border border-slate-700 hover:border-sky-500/50 transition-all text-xs flex items-center gap-2">
+                <i class="fa-solid fa-hourglass-half text-sky-400"></i>
+                Tempo <span class="text-sky-400 font-mono-custom" id="time-badge-count">0</span>
+            </button>
+            <div id="conn-status" class="flex items-center gap-2 bg-slate-950 px-3 py-1.5 rounded-lg border border-slate-800 text-xs transition-colors">
+                <span class="relative flex h-2 w-2">
+                    <span id="conn-ping" class="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-500 opacity-75"></span>
+                    <span id="conn-dot" class="relative inline-flex rounded-full h-2 w-2 bg-amber-500"></span>
+                </span>
+                <span class="font-mono-custom text-slate-300" id="conn-text">Conectando...</span>
+            </div>
+        </div>
+    </div>
+</header>
+
+<details class="v10-audit" id="v10-audit" hidden aria-hidden="true">
+ <summary>Auditoria v10 · testar CSV sem apostar</summary>
+ <p class="v10-warning">Meta de 90% não é garantia. A taxa de ciclo inclui G0 + G1 + G2 (até 3 tentativas); não é taxa da primeira entrada nem lucro. O bot 10x pode ficar sem operações por falta de evidência. O bot 3–5x mantém alvo fixo 3x.</p>
+ <p id="v10-live-note">Aguardando fluxo. Abrindo este arquivo localmente, use a auditoria CSV; para o fluxo ao vivo, hospede no ambiente autenticado original.</p>
+ <label>Histórico CSV <input type="file" id="v10-csv" accept=".csv,.txt,text/csv,text/plain"></label>
+ <label>CSV pré-histórico opcional <input type="file" id="v10-prehistory" accept=".csv,.txt,text/csv,text/plain"></label>
+ <label>Primeira vela avaliada <input type="number" id="v10-eval-from" value="1" min="1" style="width:90px"></label>
+ <button id="v10-run" type="button" onclick="v10RunAudit()">Executar backtest causal</button>
+ <button id="v10-export" type="button" onclick="v10ExportAudit()" disabled>Exportar auditoria JSON</button>
+ <div id="v10-audit-output" aria-live="polite">CSV processado localmente, sem envio. Numeração e horários são validados; não há ordenação automática.</div>
+ <p>Motor: contextos de cores/faixas, sequências, casas após rosa, assinatura decimal + padrões visuais (surf após 1.00x, pós-rosa low, xadrez, 5ª casa, dupla positiva, pred-forte). Mínimo 18 exemplos; janela 1800 velas. Limiares: 2x ~90%/82%, 3x ~84%/74%, 10x HighTarget. Veto: 4+ azuis ponta, 4+ consecutivos nas 10, pred fraca, fase TOME. Até 3 azuis permitido. Ciclo G0→G1→G2 nunca cancelado. Cooldown desligado = sinais universais. Volume equilibrado com assertividade.</p>
+ <p>Para reproduzir o cenário aquecido: selecione o CSV de 500 em Histórico CSV e o CSV maior em Pré-histórico. O motor encontra o início por 10 valores+horários, treina só nas velas anteriores e descarta o trecho sobreposto; alinhamento ambíguo é recusado. Sem o segundo arquivo, o teste começa do zero.</p>
+ <p>Na carga inicial, aprende o histórico mas não preenche o placar retrospectivamente. Zerar placar não cancela ciclo ativo. Cooldown desligado (sinais universais). Lotes após reconexão não viram operações fictícias. O filtro de data só altera os gráficos. Recarregar inicia nova sessão e novo placar.</p>
+</details>
+
+
+<div id="patterns-sidebar" class="fixed inset-y-0 right-0 w-80 max-w-[92vw] bg-slate-950 border-l border-slate-800 z-50 shadow-2xl sidebar-transition translate-x-full flex flex-col">
+    <div class="p-5 border-b border-slate-800 flex items-center justify-between bg-slate-900/40">
+        <div class="flex items-center gap-2 font-bold" id="sidebar-title-wrap">
+            <i class="fa-solid fa-clock-rotate-left text-pink-500" id="sidebar-title-icon"></i>
+            <span class="text-sm font-extrabold tracking-wide" id="sidebar-title-text">Padrões de Repetição</span>
+        </div>
+        <button onclick="toggleSidebar(false)" class="text-slate-400 hover:text-white p-1 hover:bg-slate-800 rounded-lg transition-colors">
+            <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+    </div>
+    <div class="px-5 pt-3 pb-1" id="sidebar-desc-box">
+        <p class="text-[11px] text-slate-400 leading-relaxed" id="sidebar-desc">Mostra quantas vezes cada intervalo de casas entre rosas (≥10x) se repetiu no dia atual.</p>
+    </div>
+    <div class="flex-1 overflow-y-auto p-5 space-y-3" id="sidebar-patterns-list">
+        <p class="text-slate-500 text-xs italic text-center mt-4">Aguardando dados…</p>
+    </div>
+    <div class="p-4 border-t border-slate-800 bg-slate-900/30 space-y-2">
+        <div class="flex justify-between items-center text-xs text-slate-400">
+            <span>Próxima Casa a Entrar:</span>
+            <span class="font-mono-custom text-pink-400 font-bold" id="sidebar-houses-count">0/23</span>
+        </div>
+        <div class="w-full bg-slate-800 rounded-full h-1.5">
+            <div id="sidebar-houses-bar" class="bg-gradient-to-r from-pink-600 to-pink-400 h-1.5 rounded-full transition-all duration-500" style="width:0%"></div>
+        </div>
+        <div id="sidebar-tempo-sem-rosa-wrap" class="hidden rounded-xl border border-sky-500/20 bg-sky-500/5 px-3 py-2 text-center">
+            <div class="text-[9px] text-sky-400/80 uppercase tracking-wider font-bold mb-0.5">Tempo sem rosa</div>
+            <div class="text-lg font-black text-sky-300 font-mono-custom" id="sidebar-tempo-sem-rosa">00:00:00</div>
+        </div>
+        <div class="text-[10px] text-slate-500 text-center" id="sidebar-reset-info">—</div>
+    </div>
+</div>
+<div id="sidebar-overlay" onclick="toggleSidebar(false)" class="fixed inset-0 bg-black/60 z-40 hidden backdrop-blur-sm"></div>
+
+<div id="screen-dashboard" class="screen active">
+<main class="max-w-7xl mx-auto p-4 space-y-5 pb-10">
+
+    <div id="signal-banner" class="rounded-2xl p-4 border text-center font-extrabold text-sm tracking-widest uppercase transition-all duration-500 flex items-center justify-center gap-3 min-h-[56px]" style="border-color:#1e293b;background:rgba(15,23,42,0.6);color:#64748b;">
+        — Conectando à Rede Global —
+    </div>
+
+    
+    <section class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <div onclick="openPatternsMode('day')" class="bg-slate-900/60 border border-slate-800 p-4 rounded-2xl flex items-center justify-between relative overflow-hidden cursor-pointer hover:bg-slate-800 transition-colors group">
+            <div class="space-y-1">
+                <p class="text-[10px] text-slate-400 font-semibold tracking-wider uppercase">Casas desde Rosa</p>
+                <div class="flex items-baseline gap-1">
+                    <span id="kpi-casas" class="text-3xl font-extrabold text-pink-500 font-mono-custom">0</span>
+                    <span class="text-xs text-slate-500 font-mono-custom">/23</span>
+                </div>
+            </div>
+            <div class="p-2.5 bg-pink-500/10 rounded-xl text-pink-500 text-xl group-hover:scale-110 transition-transform"><i class="fa-solid fa-hourglass-half"></i></div>
+            <div class="absolute bottom-0 left-0 h-1 bg-gradient-to-r from-pink-500 to-purple-500 transition-all" id="kpi-casas-bar" style="width:0%"></div>
+        </div>
+        
+        <div class="bg-slate-900/60 border border-slate-800 p-4 rounded-2xl relative overflow-hidden flex flex-col justify-center">
+            <div class="flex justify-between items-center mb-1">
+                <p class="text-[10px] text-slate-400 font-semibold tracking-wider uppercase">Mercado</p>
+                <span id="kpi-mercado-badge" class="text-[9px] bg-slate-800 text-slate-400 px-1.5 py-0.5 rounded font-bold uppercase">Neutro</span>
+            </div>
+            <div class="flex items-baseline gap-1 pt-1">
+                <span id="kpi-mercado-pct" class="text-3xl font-extrabold text-slate-300 font-mono-custom">0%</span>
+            </div>
+            <div class="text-[10px] text-slate-500 mt-1" id="kpi-mercado-sub">&nbsp;</div>
+        </div>
+        
+        <div onclick="open50xModal()" class="bg-slate-900/60 border border-slate-800 p-4 rounded-2xl flex items-center justify-between cursor-pointer hover:bg-slate-800 transition-colors group">
+            <div>
+                <p class="text-[10px] text-slate-400 uppercase tracking-wider font-semibold mb-1 group-hover:text-pink-400 transition-colors">Rosas abaixo 50x</p>
+                <span id="kpi-rosas50" class="text-3xl font-extrabold text-pink-500 font-mono-custom">0</span>
+                <div class="text-[9px] text-pink-500/70 group-hover:text-pink-400 underline mt-0.5">Clique aqui para ver mais</div>
+            </div>
+            <div class="p-2.5 bg-pink-500/10 rounded-xl text-xl group-hover:scale-110 transition-transform">🌹</div>
+        </div>
+        
+        <div class="bg-slate-900/60 border border-slate-800 p-4 rounded-2xl flex items-center justify-between">
+            <div>
+                <p class="text-[10px] text-slate-400 font-semibold tracking-wider uppercase mb-1">RTP (100 Velas)</p>
+                <span id="kpi-rtp" class="text-2xl font-extrabold font-mono-custom"><span id="kpi-rtp-pos" class="text-violet-400">0%</span><span class="text-slate-500"> / </span><span id="kpi-rtp-neg" class="text-sky-400">0%</span></span>
+            </div>
+            <div class="p-2.5 bg-blue-500/10 rounded-xl text-blue-400 text-xl"><i class="fa-solid fa-chart-pie"></i></div>
+        </div>
+    </section>
+
+    <div class="grid grid-cols-3 gap-4 compact-mobile">
+        <div class="bg-slate-900 border border-slate-800 p-4 rounded-xl">
+            <span class="text-[10px] text-slate-400 font-semibold uppercase block mb-1">Saída Segura Azul</span>
+            <div class="text-2xl font-extrabold text-sky-400 font-mono-custom" id="avg-blue">—</div>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 p-4 rounded-xl">
+            <span class="text-[10px] text-slate-400 font-semibold uppercase block mb-1">Saída Segura Roxo</span>
+            <div class="text-2xl font-extrabold text-violet-400 font-mono-custom" id="avg-purple">—</div>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 p-4 rounded-xl">
+            <span class="text-[10px] text-slate-400 font-semibold uppercase block mb-1">Saída Segura Rosa</span>
+            <div class="text-2xl font-extrabold text-pink-400 font-mono-custom" id="avg-pink">—</div>
+        </div>
+    </div>
+
+    
+    <div>
+        <div class="text-[10px] text-slate-500 font-semibold uppercase tracking-wider mb-3 flex items-center gap-2">
+            <i class="fa-solid fa-robot text-purple-400"></i> Bots com Auto Win/Loss e Gráficos — Clique para acessar
+        </div>
+        <div class="grid grid-cols-3 sm:grid-cols-4 gap-4 compact-mobile">
+            <button onclick="goScreen('bot2x')" class="group rounded-2xl border border-sky-500/30 bg-sky-500/5 hover:bg-sky-500/15 p-5 text-center transition-all hover:border-sky-500 hover:shadow-[0_0_20px_rgba(56,189,248,0.2)]">
+                <div class="text-[10px] text-sky-400 uppercase tracking-widest font-bold mb-1">Bot</div>
+                <div class="text-3xl font-black text-sky-400 font-mono-custom mb-2">2x</div>
+                <div class="text-[10px] text-slate-500">Alvo: 2.00x · motor causal</div>
+            </button>
+            <button onclick="goScreen('bot35x')" class="group rounded-2xl border border-violet-500/30 bg-violet-500/5 hover:bg-violet-500/15 p-5 text-center transition-all hover:border-violet-500 hover:shadow-[0_0_20px_rgba(167,139,250,0.2)]">
+                <div class="text-[10px] text-violet-400 uppercase tracking-widest font-bold mb-1">Bot</div>
+                <div class="text-3xl font-black text-violet-400 font-mono-custom mb-2">3x</div>
+                <div class="text-[10px] text-slate-500">Alvo: 3.00x – G1/G2</div>
+            </button>
+            <button onclick="goScreen('bot10x')" class="group rounded-2xl border border-pink-500/30 bg-pink-500/5 hover:bg-pink-500/15 p-5 text-center transition-all hover:border-pink-500 hover:shadow-[0_0_20px_rgba(236,72,153,0.2)]">
+                <div class="text-[10px] text-pink-400 uppercase tracking-widest font-bold mb-1">Bot</div>
+                <div class="text-3xl font-black text-pink-400 font-mono-custom mb-2">5–10x</div>
+                <div class="text-[10px] text-slate-500">Alvo: 5x · foco 5–10x</div>
+            </button>
+            
+        </div>
+    </div>
+
+    
+    <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 flex flex-col md:flex-row gap-4 items-center justify-between mt-5">
+        <div class="flex flex-wrap items-center gap-2">
+            <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Cores:</span>
+            <button onclick="toggleColorFilter('blue')" id="btn-filter-blue" class="px-3 py-1 rounded-full text-xs font-bold bg-sky-500 text-slate-950">Azul</button>
+            <button onclick="toggleColorFilter('purple')" id="btn-filter-purple" class="px-3 py-1 rounded-full text-xs font-bold bg-violet-600 text-white">Roxo</button>
+            <button onclick="toggleColorFilter('pink')" id="btn-filter-pink" class="px-3 py-1 rounded-full text-xs font-bold bg-pink-600 text-white">Rosa</button>
+        </div>
+        
+        <div class="flex flex-wrap items-center gap-3">
+            <div class="flex items-center gap-2">
+                <span class="text-[10px] font-bold text-slate-400">Data:</span>
+                <input type="date" id="date-filter" onchange="applyDateFilter()" class="bg-slate-950 border border-slate-800 rounded-lg px-2 py-1.5 text-xs font-bold text-pink-400 focus:outline-none" style="color-scheme: dark;">
+            </div>
+            
+            <div class="flex items-center gap-2 bg-slate-950 px-3 py-1.5 rounded-lg border border-slate-700 focus-within:border-pink-500/50 transition-colors">
+                <i class="fa-solid fa-search text-slate-500 text-xs"></i>
+                <input type="text" id="search-multiplier" onkeyup="renderGrids()" placeholder="Pesquisar multiplicadores" class="bg-transparent border-none outline-none text-xs text-white w-32 placeholder-slate-600 font-mono-custom">
+            </div>
+
+            <div class="flex items-center gap-2 bg-slate-950 px-3 py-1.5 rounded-lg border border-slate-700 focus-within:border-pink-500/50 transition-colors">
+                <i class="fa-solid fa-layer-group text-slate-500 text-xs"></i>
+                <input type="text" inputmode="numeric" id="search-companions-count" onkeyup="renderGrids()" placeholder="Mostrar acompanhadas? Quantas?" class="bg-transparent border-none outline-none text-xs text-white w-36 placeholder-slate-600 font-mono-custom">
+            </div>
+
+            <div class="flex items-center gap-1 bg-slate-950 px-2 py-1.5 rounded-lg border border-slate-700">
+                <button id="btn-dir-antes" onclick="toggleDirecaoAcompanhadas('antes')" title="Mostrar velas de ANTES (mais antigas)" class="w-7 h-7 flex items-center justify-center rounded-md text-xs bg-pink-500/20 text-pink-400 border border-pink-500/40 transition-colors">
+                    <i class="fa-solid fa-arrow-left"></i>
+                </button>
+                <button id="btn-dir-depois" onclick="toggleDirecaoAcompanhadas('depois')" title="Mostrar velas de DEPOIS (mais novas)" class="w-7 h-7 flex items-center justify-center rounded-md text-xs bg-pink-500/20 text-pink-400 border border-pink-500/40 transition-colors">
+                    <i class="fa-solid fa-arrow-right"></i>
+                </button>
+            </div>
+
+            <button onclick="toggleSearchInfo()" class="text-slate-500 hover:text-pink-400 transition-colors" title="Como usar a pesquisa">
+                <i class="fa-solid fa-circle-info"></i>
+            </button>
+
+            <div class="flex items-center gap-2">
+                <span class="text-[10px] font-bold text-slate-400">Colunas:</span>
+                <select id="columns-selector" onchange="adjustColumns()" class="bg-slate-950 border border-slate-800 rounded-lg px-2 py-1.5 text-xs font-bold text-pink-400 focus:outline-none">
+                    <option value="5">5</option><option value="6">6</option>
+                    <option value="7" selected>7</option><option value="8">8</option>
+                    <option value="10">10</option><option value="12">12</option>
+                </select>
+            </div>
+        </div>
+    </div>
+
+    <div id="search-info-box" class="hidden bg-slate-900/80 border border-pink-500/30 rounded-xl p-4 text-[11px] text-slate-300 leading-relaxed space-y-2">
+        <p class="text-pink-400 font-bold text-xs">Como pesquisar multiplicadores</p>
+        <p>• Digite <b>1 dígito</b> (ex: <b>1</b>) → mostra todos de <b>1.00x a 1.99x</b>.</p>
+        <p>• Digite uma <b>dezena redonda</b> (ex: <b>10</b>, <b>20</b>, <b>30</b>...) → mostra a década inteira: <b>10</b> mostra de 10.00x a 19.99x (11, 12, 14... até 19); <b>20</b> mostra de 20.00x a 29.99x, e assim por diante.</p>
+        <p>• Digite uma <b>centena redonda</b> (ex: <b>100</b>, <b>200</b>...) → mostra a centena inteira: <b>100</b> mostra de 100.00x a 199.99x; <b>200</b> mostra de 200.00x a 299.99x, e assim por diante.</p>
+        <p>• Digite um número de <b>2 dígitos não-redondo</b> (ex: <b>15</b>) → mostra só a casa exata <b>15.00x a 15.99x</b>.</p>
+        <p>• Use o <b>ponto</b> (ex: <b>10.</b> ou <b>1.5</b>) pra fechar a busca num valor exato — o ponto determina o fim do multiplicador que você quer pesquisar.</p>
+        <p>• Na segunda lupa, digite quantas velas <b>acompanhadas</b> (que saíram logo depois) você quer ver ao lado de cada resultado. Ex: pesquisar <b>20</b> com <b>3</b> acompanhadas mostra algo como <span class="text-pink-400 font-mono-custom">20.45 → 1.44 | 2.77 | 3.55</span>. Deixe em branco pra não mostrar nenhuma.</p>
+        <p>• Use as setas <b>← (antes)</b> e <b>→ (depois)</b> pra escolher a direção das acompanhadas: só as de antes, só as de depois, ou as duas juntas (padrão).</p>
+    </div>
+
+    
+    <div class="bg-slate-950/80 border border-slate-800 rounded-3xl p-6 space-y-3">
+        <div class="flex justify-between items-center border-b border-slate-900 pb-3">
+            <h3 class="text-xs font-bold text-slate-300 flex items-center gap-2 uppercase tracking-wider">
+                <span class="h-2 w-2 rounded-full bg-pink-500 animate-ping"></span>
+                Velas Recentes — Novas à Esquerda
+            </h3>
+            <span class="text-xs text-slate-500 font-mono-custom" id="candles-count">0 velas</span>
+        </div>
+        <div id="candles-grid" class="grid gap-2 transition-all" style="grid-template-columns:repeat(7,minmax(0,1fr));"></div>
+    </div>
+</main>
+</div>
+
+<div id="screen-bot2x" class="screen">
+<main class="max-w-3xl mx-auto p-4 space-y-5 pb-10">
+    <div class="bg-slate-900/60 border border-sky-500/30 rounded-3xl p-6">
+        <div class="flex items-center justify-between mb-5">
+            <div class="flex items-center gap-3">
+                <div class="p-3 bg-sky-500/10 rounded-2xl text-sky-400 text-2xl font-black font-mono-custom">2x</div>
+                <div>
+                    <div class="text-lg font-extrabold text-sky-400">Bot 2x Automático</div>
+                    <div class="text-[10px] text-slate-400">Alvo: 2.00x | G0–G2 | Meta 90%+ (≤1 loss / 10) | Sem pausa</div>
+                </div>
+            </div>
+            <div id="bot2x-status" class="px-3 py-1 bg-slate-800 rounded-full text-xs font-bold text-slate-400">Aguardando...</div>
+        </div>
+
+        <div id="bot2x-signal" class="rounded-xl p-4 border border-slate-800 bg-slate-950/60 mb-5 text-center transition-all duration-300 flex items-center justify-center min-h-[64px]">
+            
+        </div>
+        <div class="v10-evidence" id="v10-evidence-2x" hidden aria-hidden="true">Aguardando histórico fechado.</div>
+        <div class="v10-stats" id="v10-stats-2x" hidden aria-hidden="true">Sem ciclos concluídos.</div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-5">
+            <div class="bg-slate-950 border border-slate-800 rounded-2xl p-4 text-center">
+                <div class="text-[10px] text-slate-400 uppercase tracking-wider mb-1">Wins</div>
+                <div class="text-4xl font-black text-emerald-400 font-mono-custom" id="b2x-wins">0</div>
+            </div>
+            <div class="bg-slate-950 border border-slate-800 rounded-2xl p-4 text-center">
+                <div class="text-[10px] text-slate-400 uppercase tracking-wider mb-1">Loss</div>
+                <div class="text-4xl font-black text-rose-500 font-mono-custom" id="b2x-loss">0</div>
+            </div>
+            <div class="bg-slate-950 border border-slate-800 rounded-2xl p-4 text-center">
+                <div class="text-[10px] text-slate-400 uppercase tracking-wider mb-1">Seq. Atual</div>
+                <div class="text-4xl font-black text-amber-400 font-mono-custom" id="b2x-seq">0</div>
+            </div>
+            <div class="bg-slate-950 border border-slate-800 rounded-2xl p-4 text-center">
+                <div class="text-[10px] text-slate-400 uppercase tracking-wider mb-1 flex items-center justify-center gap-1">Máxima <i class="fa-solid fa-trophy text-yellow-500 text-[9px]"></i></div>
+                <div class="text-4xl font-black text-yellow-400 font-mono-custom" id="b2x-maxseq">0</div>
+            </div>
+        </div>
+
+        <div class="gale-wrap flex items-stretch gap-2 mb-5">
+            <button type="button" class="gale-toggle" onclick="toggleGale(this)" title="Ver acertos G0/G1/G2" aria-label="Ver acertos por gale"><span></span><span></span><span></span></button>
+            <div class="gale-panel flex-1 grid-cols-3 gap-3">
+            <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3 text-center">
+                <div class="text-[10px] text-slate-400 uppercase tracking-wider mb-1">Acertos G0</div>
+                <div class="text-3xl font-black text-emerald-400 font-mono-custom" id="b2x-g0-hit">0</div>
+            </div>
+            <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3 text-center">
+                <div class="text-[10px] text-slate-400 uppercase tracking-wider mb-1">Acertos G1</div>
+                <div class="text-3xl font-black text-emerald-400 font-mono-custom" id="b2x-g1-hit">0</div>
+            </div>
+            <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3 text-center">
+                <div class="text-[10px] text-slate-400 uppercase tracking-wider mb-1">Acertos G2</div>
+                <div class="text-3xl font-black text-emerald-400 font-mono-custom" id="b2x-g2-hit">0</div>
+            </div>
+            </div>
+        </div>
+
+        <div class="bg-slate-950/80 border border-slate-800 rounded-2xl p-4 mb-4">
+            <h4 class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-3 flex justify-between items-center">
+                <span>Dashboard de Operação (Últimas 25)</span>
+                <span class="text-sky-500">Novas na Esquerda</span>
+            </h4>
+            <div id="bot2x-grid" class="grid gap-1.5 grid-cols-5 sm:grid-cols-5"></div>
+        </div>
+
+        <button onclick="clearBot('2x')" class="w-full py-2.5 rounded-xl border border-red-500/30 bg-red-500/8 text-red-400 font-bold text-xs hover:bg-red-500/15 transition-all flex items-center justify-center gap-2">
+            <i class="fa-solid fa-trash-can"></i> ZERAR PLACAR
+        </button>
+    </div>
+</main>
+</div>
+
+
+<div id="screen-bot35x" class="screen">
+<main class="max-w-3xl mx-auto p-4 space-y-5 pb-10">
+    <div class="bg-slate-900/60 border border-violet-500/30 rounded-3xl p-6">
+        <div class="flex items-center justify-between mb-5">
+            <div class="flex items-center gap-3">
+                <div class="p-3 bg-violet-500/10 rounded-2xl text-violet-400 text-2xl font-black font-mono-custom">3x</div>
+                <div>
+                    <div class="text-lg font-extrabold text-violet-400">Bot 3x Automático</div>
+                    <div class="text-[10px] text-slate-400">Alvo fixo: 3.00x | G0–G2 | Meta 90%+ (≤1 loss / 9) | Sem pausa</div>
+                </div>
+            </div>
+            <div id="bot35x-status" class="px-3 py-1 bg-slate-800 rounded-full text-xs font-bold text-slate-400">Aguardando...</div>
+        </div>
+
+        <div id="bot35x-signal" class="rounded-xl p-4 border border-slate-800 bg-slate-950/60 mb-5 text-center transition-all duration-300 flex items-center justify-center min-h-[64px]">
+        </div>
+        <div class="v10-evidence" id="v10-evidence-35x" hidden aria-hidden="true">Aguardando histórico fechado.</div>
+        <div class="v10-stats" id="v10-stats-35x" hidden aria-hidden="true">Sem ciclos concluídos.</div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-5">
+            <div class="bg-slate-950 border border-slate-800 rounded-2xl p-4 text-center">
+                <div class="text-[10px] text-slate-400 uppercase tracking-wider mb-1">Wins</div>
+                <div class="text-4xl font-black text-emerald-400 font-mono-custom" id="b35x-wins">0</div>
+            </div>
+            <div class="bg-slate-950 border border-slate-800 rounded-2xl p-4 text-center">
+                <div class="text-[10px] text-slate-400 uppercase tracking-wider mb-1">Loss</div>
+                <div class="text-4xl font-black text-rose-500 font-mono-custom" id="b35x-loss">0</div>
+            </div>
+            <div class="bg-slate-950 border border-slate-800 rounded-2xl p-4 text-center">
+                <div class="text-[10px] text-slate-400 uppercase tracking-wider mb-1">Seq. Atual</div>
+                <div class="text-4xl font-black text-amber-400 font-mono-custom" id="b35x-seq">0</div>
+            </div>
+            <div class="bg-slate-950 border border-slate-800 rounded-2xl p-4 text-center">
+                <div class="text-[10px] text-slate-400 uppercase tracking-wider mb-1 flex items-center justify-center gap-1">Máxima <i class="fa-solid fa-trophy text-yellow-500 text-[9px]"></i></div>
+                <div class="text-4xl font-black text-yellow-400 font-mono-custom" id="b35x-maxseq">0</div>
+            </div>
+        </div>
+
+        <div class="gale-wrap flex items-stretch gap-2 mb-5">
+            <button type="button" class="gale-toggle" onclick="toggleGale(this)" title="Ver acertos G0/G1/G2" aria-label="Ver acertos por gale"><span></span><span></span><span></span></button>
+            <div class="gale-panel flex-1 grid-cols-3 gap-3">
+            <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3 text-center">
+                <div class="text-[10px] text-slate-400 uppercase tracking-wider mb-1">Acertos G0</div>
+                <div class="text-3xl font-black text-emerald-400 font-mono-custom" id="b35x-g0-hit">0</div>
+            </div>
+            <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3 text-center">
+                <div class="text-[10px] text-slate-400 uppercase tracking-wider mb-1">Acertos G1</div>
+                <div class="text-3xl font-black text-emerald-400 font-mono-custom" id="b35x-g1-hit">0</div>
+            </div>
+            <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3 text-center">
+                <div class="text-[10px] text-slate-400 uppercase tracking-wider mb-1">Acertos G2</div>
+                <div class="text-3xl font-black text-emerald-400 font-mono-custom" id="b35x-g2-hit">0</div>
+            </div>
+            </div>
+        </div>
+
+        <div class="bg-slate-950/80 border border-slate-800 rounded-2xl p-4 mb-4">
+            <h4 class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-3 flex justify-between items-center">
+                <span>Dashboard de Operação (Últimas 25)</span>
+                <span class="text-violet-500">Novas na Esquerda</span>
+            </h4>
+            <div id="bot35x-grid" class="grid gap-1.5 grid-cols-5 sm:grid-cols-5"></div>
+        </div>
+
+        <button onclick="clearBot('35x')" class="w-full py-2.5 rounded-xl border border-red-500/30 bg-red-500/8 text-red-400 font-bold text-xs hover:bg-red-500/15 transition-all flex items-center justify-center gap-2">
+            <i class="fa-solid fa-trash-can"></i> ZERAR PLACAR
+        </button>
+    </div>
+</main>
+</div>
+
+
+<div id="screen-bot10x" class="screen">
+<main class="max-w-3xl mx-auto p-4 space-y-5 pb-10">
+    <div class="bg-slate-900/60 border border-pink-500/30 rounded-3xl p-6">
+        <div class="flex items-center justify-between mb-5">
+            <div class="flex items-center gap-3">
+                <div class="p-3 bg-pink-500/10 rounded-2xl text-pink-400 text-2xl font-black font-mono-custom">5–10x</div>
+                <div>
+                    <div class="text-lg font-extrabold text-pink-400">Bot 5–10x Automático</div>
+                    <div class="text-[10px] text-slate-400">Alvo do placar: 5.00x | Foco 5–10x | G0–G2 | Meta alta (filtro forte 5x) | Sem pausa</div>
+                </div>
+            </div>
+            <div id="bot10x-status" class="px-3 py-1 bg-slate-800 rounded-full text-xs font-bold text-slate-400">Aguardando...</div>
+        </div>
+
+        <div id="bot10x-signal" class="rounded-xl p-4 border border-slate-800 bg-slate-950/60 mb-5 text-center transition-all duration-300 flex items-center justify-center min-h-[64px]">
+        </div>
+        <div class="v10-evidence" id="v10-evidence-10x" hidden aria-hidden="true">Aguardando histórico fechado.</div>
+        <div class="v10-stats" id="v10-stats-10x" hidden aria-hidden="true">Sem ciclos concluídos.</div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-5">
+            <div class="bg-slate-950 border border-slate-800 rounded-2xl p-4 text-center">
+                <div class="text-[10px] text-slate-400 uppercase tracking-wider mb-1">Wins</div>
+                <div class="text-4xl font-black text-emerald-400 font-mono-custom" id="b10x-wins">0</div>
+            </div>
+            <div class="bg-slate-950 border border-slate-800 rounded-2xl p-4 text-center">
+                <div class="text-[10px] text-slate-400 uppercase tracking-wider mb-1">Loss</div>
+                <div class="text-4xl font-black text-rose-500 font-mono-custom" id="b10x-loss">0</div>
+            </div>
+            <div class="bg-slate-950 border border-slate-800 rounded-2xl p-4 text-center">
+                <div class="text-[10px] text-slate-400 uppercase tracking-wider mb-1">Seq. Atual</div>
+                <div class="text-4xl font-black text-amber-400 font-mono-custom" id="b10x-seq">0</div>
+            </div>
+            <div class="bg-slate-950 border border-slate-800 rounded-2xl p-4 text-center">
+                <div class="text-[10px] text-slate-400 uppercase tracking-wider mb-1 flex items-center justify-center gap-1">Máxima <i class="fa-solid fa-trophy text-yellow-500 text-[9px]"></i></div>
+                <div class="text-4xl font-black text-yellow-400 font-mono-custom" id="b10x-maxseq">0</div>
+            </div>
+        </div>
+
+        <div class="gale-wrap flex items-stretch gap-2 mb-5">
+            <button type="button" class="gale-toggle" onclick="toggleGale(this)" title="Ver acertos G0/G1/G2" aria-label="Ver acertos por gale"><span></span><span></span><span></span></button>
+            <div class="gale-panel flex-1 grid-cols-3 gap-3">
+            <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3 text-center">
+                <div class="text-[10px] text-slate-400 uppercase tracking-wider mb-1">Acertos G0</div>
+                <div class="text-3xl font-black text-emerald-400 font-mono-custom" id="b10x-g0-hit">0</div>
+            </div>
+            <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3 text-center">
+                <div class="text-[10px] text-slate-400 uppercase tracking-wider mb-1">Acertos G1</div>
+                <div class="text-3xl font-black text-emerald-400 font-mono-custom" id="b10x-g1-hit">0</div>
+            </div>
+            <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3 text-center">
+                <div class="text-[10px] text-slate-400 uppercase tracking-wider mb-1">Acertos G2</div>
+                <div class="text-3xl font-black text-emerald-400 font-mono-custom" id="b10x-g2-hit">0</div>
+            </div>
+            </div>
+        </div>
+
+        <div class="bg-slate-950/80 border border-slate-800 rounded-2xl p-4 mb-4">
+            <h4 class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-3 flex justify-between items-center">
+                <span>Dashboard de Operação (Últimas 25)</span>
+                <span class="text-pink-500">Novas na Esquerda</span>
+            </h4>
+            <div id="bot10x-grid" class="grid gap-1.5 grid-cols-5 sm:grid-cols-5"></div>
+        </div>
+
+        <button onclick="clearBot('10x')" class="w-full py-2.5 rounded-xl border border-red-500/30 bg-red-500/8 text-red-400 font-bold text-xs hover:bg-red-500/15 transition-all flex items-center justify-center gap-2">
+            <i class="fa-solid fa-trash-can"></i> ZERAR PLACAR
+        </button>
+    </div>
+</main>
+</div>
+
+
+<div id="modal-50x" class="fixed inset-0 bg-black/80 z-50 hidden backdrop-blur-sm flex items-center justify-center p-4 opacity-0 transition-opacity duration-300">
+    <div class="bg-slate-900 border border-pink-500/50 rounded-2xl shadow-[0_0_30px_rgba(236,72,153,0.3)] w-full max-w-sm transform scale-95 transition-transform duration-300 p-6 relative">
+        <button onclick="close50xModal()" class="absolute top-4 right-4 text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-xl"></i></button>
+        <h3 class="text-pink-500 font-black text-lg mb-4 flex items-center gap-2"><i class="fa-solid fa-gem"></i> Info: Padrão 50x+</h3>
+        
+        <div class="space-y-4">
+            
+            <div class="flex items-center justify-between bg-slate-950 border border-slate-800 rounded-xl p-4">
+                <div class="flex flex-col items-center">
+                    <span class="text-[9px] text-slate-500 uppercase font-bold mb-1">Penúltimo</span>
+                    <span class="text-2xl font-black text-pink-500 drop-shadow-[0_0_8px_rgba(236,72,153,0.8)] font-mono-custom" id="m50x-val2">0.00x</span>
+                    <span class="text-[10px] text-slate-400 mt-0.5 font-mono-custom" id="m50x-time2">00:00</span>
+                </div>
+                
+                <div class="flex flex-col items-center px-1 text-center">
+                    <span class="text-[8px] text-slate-500 uppercase tracking-widest font-bold mb-1">Tempo de Distância</span>
+                    <span class="text-sm font-bold text-slate-200 bg-slate-800/80 border border-slate-700 px-2 py-1 rounded-lg" id="m50x-duration">00:00:00</span>
+                </div>
+                
+                <div class="flex flex-col items-center">
+                    <span class="text-[9px] text-slate-500 uppercase font-bold mb-1">Último</span>
+                    <span class="text-2xl font-black text-pink-500 drop-shadow-[0_0_8px_rgba(236,72,153,0.8)] font-mono-custom" id="m50x-val1">0.00x</span>
+                    <span class="text-[10px] text-slate-400 mt-0.5 font-mono-custom" id="m50x-time1">00:00</span>
+                </div>
+            </div>
+
+            
+            <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 text-center">
+                <p class="text-[10px] text-slate-400 uppercase tracking-widest font-bold mb-1">Rosas (< 50x) no intervalo</p>
+                <div class="text-4xl font-black text-pink-400 font-mono-custom" id="m50x-count">0</div>
+                <p class="text-[10px] text-slate-500 mt-2 font-medium leading-relaxed">Quantidade exata de velas rosas <span class="text-pink-400">inferiores a 50x</span> que caíram entre o penúltimo e o último 50x+ registrado acima.</p>
+            </div>
+
+            
+            <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 text-center">
+                <p class="text-[10px] text-slate-400 uppercase tracking-widest font-bold mb-1">Tempo atual sem 50x</p>
+                <div class="text-2xl font-black text-emerald-400 font-mono-custom" id="m50x-tempo-atual">00:00:00</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('copy', e => e.preventDefault());
+document.addEventListener('selectstart', e => e.preventDefault());
+
+function toggleGale(btn) { btn.closest('.gale-wrap').classList.toggle('open'); }
+
+function goScreen(name) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById('screen-' + name).classList.add('active');
+    const labels = { dashboard:'Dashboard Principal', bot2x:'Bot 2x Automático', bot35x:'Bot 3x Automático', bot10x:'Bot 5–10x Automático',  };
+    document.getElementById('screen-label').textContent = labels[name] || name;
+    
+    const back = document.getElementById('btn-back');
+    if (name === 'dashboard') { back.classList.add('hidden'); } else { back.classList.remove('hidden'); }
+    window.scrollTo(0, 0);
+}
+
+function toggleSidebar(show) {
+    const sidebar = document.getElementById('patterns-sidebar');
+    const overlay = document.getElementById('sidebar-overlay');
+    if (show) {
+        sidebar.classList.remove('translate-x-full');
+        overlay.classList.remove('hidden');
+    } else {
+        sidebar.classList.add('translate-x-full');
+        overlay.classList.add('hidden');
+    }
+}
+
+function toggleColorFilter(color) {
+    colorFilters[color] = !colorFilters[color];
+    const btn = document.getElementById(`btn-filter-${color}`);
+    
+    if (color === 'blue') {
+        btn.className = colorFilters[color] ? "px-3 py-1 rounded-full text-xs font-bold bg-sky-500 text-slate-950" : "px-3 py-1 rounded-full text-xs font-bold bg-slate-800 text-slate-500";
+    } else if (color === 'purple') {
+        btn.className = colorFilters[color] ? "px-3 py-1 rounded-full text-xs font-bold bg-violet-600 text-white" : "px-3 py-1 rounded-full text-xs font-bold bg-slate-800 text-slate-500";
+    } else if (color === 'pink') {
+        btn.className = colorFilters[color] ? "px-3 py-1 rounded-full text-xs font-bold bg-pink-600 text-white" : "px-3 py-1 rounded-full text-xs font-bold bg-slate-800 text-slate-500";
+    }
+    renderGrids();
+}
+
+function adjustColumns() {
+    activeColumns = parseInt(document.getElementById('columns-selector').value);
+    document.getElementById('candles-grid').style.gridTemplateColumns = `repeat(${activeColumns}, minmax(0, 1fr))`;
+    renderGrids();
+}
+
+function getCandleColor(val) {
+    if (val < 2) return 'bg-blue-candle';
+    if (val < 10) return 'bg-purple-candle';
+    return 'bg-pink-candle';
+}
+
+function toggleSearchInfo() {
+    document.getElementById('search-info-box').classList.toggle('hidden');
+}
+
+// Direção das "acompanhadas": antes (mais antigas, índice maior) e/ou depois (mais
+// novas, índice menor). Os dois começam ativos (mostra as duas direções); clicar
+// desativa uma delas — precisa ficar pelo menos 1 ativa.
+let direcaoAcompanhadas = { antes: true, depois: true };
+function toggleDirecaoAcompanhadas(dir) {
+    const outraAtiva = direcaoAcompanhadas[dir === 'antes' ? 'depois' : 'antes'];
+    if (direcaoAcompanhadas[dir] && !outraAtiva) return; // não deixa desativar as duas
+    direcaoAcompanhadas[dir] = !direcaoAcompanhadas[dir];
+    const btn = document.getElementById(dir === 'antes' ? 'btn-dir-antes' : 'btn-dir-depois');
+    if (direcaoAcompanhadas[dir]) {
+        btn.classList.add('bg-pink-500/20', 'text-pink-400', 'border-pink-500/40');
+        btn.classList.remove('bg-slate-900', 'text-slate-600', 'border-slate-700');
+    } else {
+        btn.classList.remove('bg-pink-500/20', 'text-pink-400', 'border-pink-500/40');
+        btn.classList.add('bg-slate-900', 'text-slate-600', 'border-slate-700');
+    }
+    renderGrids();
+}
+
+// Regra de casamento do multiplicador pesquisado:
+//  - com ponto (ex: "1.5", "10.") -> match exato por prefixo da string formatada
+//  - sem ponto: a quantidade de zeros no final do número determina a faixa —
+//    0 zeros (1, 15, 23...) -> casa exata: N.00 a N.99
+//    1 zero  (10, 20, 30...) -> década inteira: N a N+9.99
+//    2 zeros (100, 200...)  -> centena inteira: N a N+99.99
+//    (generaliza pra qualquer quantidade de zeros à direita)
+function matchMultiplicador(val, searchVal) {
+    if (!searchVal) return true;
+    if (searchVal.includes('.')) {
+        return val.toFixed(2).startsWith(searchVal);
+    }
+    const n = parseInt(searchVal, 10);
+    if (isNaN(n)) return false;
+    if (n === 0) return Math.floor(val) === 0;
+    let trailingZeros = 0, temp = n;
+    while (temp % 10 === 0) { trailingZeros++; temp = Math.floor(temp / 10); }
+    const range = Math.pow(10, trailingZeros);
+    if (range > 1) return val >= n && val < n + range;
+    return Math.floor(val) === n;
+}
+
+function renderGrids() {
+    const searchVal = document.getElementById('search-multiplier').value.trim();
+    const companionsRaw = document.getElementById('search-companions-count').value.trim();
+    const companionsCount = companionsRaw ? Math.max(0, parseInt(companionsRaw, 10) || 0) : 0;
+
+    let filteredIdx = [];
+    full_historico.forEach((item, idx) => {
+        if (item.val < 2 && !colorFilters.blue) return;
+        if (item.val >= 2 && item.val < 10 && !colorFilters.purple) return;
+        if (item.val >= 10 && !colorFilters.pink) return;
+        if (!matchMultiplicador(item.val, searchVal)) return;
+        filteredIdx.push(idx);
+    });
+
+    document.getElementById('candles-count').textContent = `${filteredIdx.length} velas`;
+
+    const grid = document.getElementById('candles-grid');
+
+    if (searchVal && companionsCount > 0) {
+        // Modo "acompanhadas": mostra o multiplicador encontrado + as N velas de ANTES
+        // (mais antigas, índice maior) e/ou DEPOIS (mais novas, índice menor),
+        // conforme os botões ←/→ selecionados.
+        grid.innerHTML = filteredIdx.map(idx => {
+            const item = full_historico[idx];
+            const cClass = getCandleColor(item.val);
+            const newestClass = idx === 0 ? 'newest' : '';
+
+            let depoisArr = [];
+            if (direcaoAcompanhadas.depois) {
+                for (let k = 1; k <= companionsCount; k++) {
+                    const cIdx = idx - k;
+                    if (cIdx < 0) break;
+                    depoisArr.push(full_historico[cIdx]);
+                }
+            }
+            let antesArr = [];
+            if (direcaoAcompanhadas.antes) {
+                for (let k = 1; k <= companionsCount; k++) {
+                    const cIdx = idx + k;
+                    if (cIdx >= full_historico.length) break;
+                    antesArr.push(full_historico[cIdx]);
+                }
+            }
+
+            const chip = c => `<span class="px-1.5 py-0.5 rounded ${getCandleColor(c.val)} text-[10px] font-mono-custom">${c.val.toFixed(2)}x</span>`;
+            // Exibe em ordem cronológica: antes (mais antiga primeiro) -> vela buscada -> depois
+            const antesHtml = antesArr.length ? `<div class="flex flex-wrap gap-1 items-center"><span class="text-[8px] text-slate-500 uppercase">Antes:</span>${[...antesArr].reverse().map(chip).join('')}</div>` : '';
+            const depoisHtml = depoisArr.length ? `<div class="flex flex-wrap gap-1 items-center"><span class="text-[8px] text-slate-500 uppercase">Depois:</span>${depoisArr.map(chip).join('')}</div>` : '';
+            const semNada = (!antesArr.length && !depoisArr.length) ? '<span class="text-[9px] opacity-50">sem velas acompanhadas nessa direção</span>' : '';
+
+            return `<div class="candle-card ${cClass} ${newestClass} !flex-col !items-start !justify-start gap-1 !p-2">
+                <span class="text-sm font-mono-custom">${item.val.toFixed(2)}x <span class="text-[9px] opacity-70">${item.time || ''}</span></span>
+                ${antesHtml}
+                ${depoisHtml}
+                ${semNada}
+            </div>`;
+        }).join('');
+    } else {
+        grid.innerHTML = filteredIdx.map((idx, i) => {
+            const item = full_historico[idx];
+            const cClass = getCandleColor(item.val);
+            const newestClass = idx === 0 ? 'newest' : '';
+            return `<div class="candle-card ${cClass} ${newestClass}">
+                <span class="text-sm">${item.val.toFixed(2)}x</span>
+                <span class="text-[9px] opacity-70">${item.time || ''}</span>
+            </div>`;
+        }).join('');
+    }
+
+    ['2x', '35x', '10x'].forEach(botKey => {
+        const bGrid = document.getElementById(`bot${botKey}-grid`);
+        if(bGrid) {
+            bGrid.innerHTML = full_historico.slice(0, 25).map((item, idx) => {
+                const cClass = getCandleColor(item.val);
+                const isNewest = idx === 0 ? 'pulse2 border border-white' : '';
+                return `<div class="candle-card ${cClass} ${isNewest} !p-1 !rounded-md">
+                    <span class="text-[10px]">${item.val.toFixed(2)}x</span>
+                </div>`;
+            }).join('');
+        }
+    });
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    const now = new Date();
+    const offset = now.getTimezoneOffset() * 60000;
+    const localISOTime = (new Date(now - offset)).toISOString().split('T')[0];
+    document.getElementById('date-filter').value = localISOTime;
+});
+
+// Dados do Modal 50x
+let modalData50x = { 
+    val1: '0.00x', time1: '--:--', 
+    val2: '0.00x', time2: '--:--', 
+    duration: '--:--', pinksCount: 0 
+};
+let ultimoMarco50xTime = null; // horário (HH:MM:SS) do último 50x+, ou início dos dados do dia se ainda não saiu nenhum
+
+// Atualiza o contador ao vivo "Tempo atual sem 50x" — sobe continuamente desde o
+// último 50x+ registrado, e zera assim que um novo 50x+ sair (calcularMetricas()
+// atualiza ultimoMarco50xTime a cada vela nova).
+function atualizarTempoAtualSem50x() {
+    const el = document.getElementById('m50x-tempo-atual');
+    if (!el) return;
+    if (!ultimoMarco50xTime) { el.textContent = '00:00:00'; return; }
+
+    const partes = ultimoMarco50xTime.split(':').map(Number);
+    let marco = new Date();
+    marco.setHours(partes[0] || 0, partes[1] || 0, partes[2] || 0, 0);
+    let agora = new Date();
+    if (agora < marco) agora.setDate(agora.getDate() + 1); // virou a meia-noite
+
+    let diff = agora - marco;
+    let hh = Math.floor(diff / 3600000);
+    let mm = Math.floor((diff % 3600000) / 60000);
+    let ss = Math.floor((diff % 60000) / 1000);
+    el.textContent = `${String(hh).padStart(2,'0')}:${String(mm).padStart(2,'0')}:${String(ss).padStart(2,'0')}`;
+}
+setInterval(atualizarTempoAtualSem50x, 1000);
+
+let ultimoMarcoRosaTs = null; // timestamp ms da última rosa ≥10x
+
+function atualizarTempoSemRosa() {
+    const el = document.getElementById('sidebar-tempo-sem-rosa');
+    if (!el) return;
+    if (!ultimoMarcoRosaTs) {
+        // tenta calcular agora
+        if (lastFullHistoryWithTime && lastFullHistoryWithTime.length) {
+            for (let i = lastFullHistoryWithTime.length - 1; i >= 0; i--) {
+                if (lastFullHistoryWithTime[i].val >= 10) {
+                    const ts = itemToTimestamp(lastFullHistoryWithTime[i]);
+                    if (ts !== null) { ultimoMarcoRosaTs = ts; break; }
+                }
+            }
+        }
+    }
+    if (!ultimoMarcoRosaTs) { el.textContent = '00:00:00'; return; }
+    const diff = Math.max(0, Date.now() - ultimoMarcoRosaTs);
+    const hh = Math.floor(diff / 3600000);
+    const mm = Math.floor((diff % 3600000) / 60000);
+    const ss = Math.floor((diff % 60000) / 1000);
+    el.textContent = `${String(hh).padStart(2,'0')}:${String(mm).padStart(2,'0')}:${String(ss).padStart(2,'0')}`;
+}
+setInterval(atualizarTempoSemRosa, 1000);
+
+function open50xModal() {
+    document.getElementById('m50x-val1').textContent = modalData50x.val1;
+    document.getElementById('m50x-time1').textContent = modalData50x.time1;
+    document.getElementById('m50x-val2').textContent = modalData50x.val2;
+    document.getElementById('m50x-time2').textContent = modalData50x.time2;
+    document.getElementById('m50x-duration').textContent = modalData50x.duration;
+    document.getElementById('m50x-count').textContent = modalData50x.pinksCount;
+    atualizarTempoAtualSem50x();
+    
+    const modal = document.getElementById('modal-50x');
+    modal.classList.remove('hidden');
+    void modal.offsetWidth; // force reflow
+    modal.classList.remove('opacity-0');
+    modal.querySelector('div').classList.remove('scale-95');
+}
+
+function close50xModal() {
+    const modal = document.getElementById('modal-50x');
+    modal.classList.add('opacity-0');
+    modal.querySelector('div').classList.add('scale-95');
+    setTimeout(() => { modal.classList.add('hidden'); }, 300);
+}
+
+let all_firebase_data = []; // Mantem todo o banco
+let full_historico = []; // Apenas filtrados
+let predSeries = [];     // Velas p/ a PREVISÃO: banco inteiro, da mais antiga p/ a mais nova (sem filtro de data)
+let currentHousesSincePink = 0;
+let pinkGaps = {};          // repetições do DIA inteiro (casas)
+let resetGaps = {};         // repetições desde o ÚLTIMO RESET (gap > 23)
+let timeGaps = {};          // repetições por INTERVALO DE TEMPO (minutos)
+let patternsMode = 'day';   // 'day' | 'reset' | 'time'
+let bot10xGaps = {}; // registro EXCLUSIVO do Bot 10x — reseta a cada 23 casas sem rosa (o dashboard não reseta)
+let lastFullHistoryWithTime = []; // guarda itens {val, time, date} para cálculo de tempo
+
+// --- Estado das estratégias de tempo do Bot 3x ---
+let bot3x_agenda3min = []; // [{targetTime}] — roxa 3.00-3.99x, agenda tentativa de 3x 3min depois
+let bot3x_ultimoGatilho5x = null; // índice/idade em nº de velas (determinístico)
+let bot3x_agendaTerminal = []; // [{targetTime}] — Modo 2 do "Filtro de Terminais Ativos"
+
+// Recalcula o registro de padrões exclusivo do Bot 10x: anda das rosas mais recentes
+// pra trás, somando as distâncias entre rosas consecutivas, e PÁRA assim que encontra
+// uma distância maior que 23 (esse é o reset — tudo antes dele fica de fora).
+function calcularBot10xGaps(valsOnly) {
+    const pinkIdx = [];
+    valsOnly.forEach((v, i) => { if (v >= 10) pinkIdx.push(i); });
+    const gaps = {};
+    for (let i = 0; i < pinkIdx.length - 1; i++) {
+        const gap = pinkIdx[i + 1] - pinkIdx[i];
+        if (gap > 23) break;
+        gaps[gap] = (gaps[gap] || 0) + 1;
+    }
+    return gaps;
+}
+let colorFilters = { blue: true, purple: true, pink: true };
+let activeColumns = 7;
+let marketState = { isPosDom: false, posPercent: 0, isLongBlue: false, phase: 'neutro', pos7: 0, az7: 0, pos15: 0, azSeq: 0 };
+
+// Gate Pague/Tome (determinístico — só depende das velas; igual para todos os clientes)
+function detectMarketPhase(valsOnly) {
+    // valsOnly: mais nova primeiro
+    if (!valsOnly || valsOnly.length < 15) {
+        return { phase: 'neutro', pos7: 0, az7: 0, pos15: 0, azSeq: 0, pague: false, tome: false };
+    }
+    const w7 = valsOnly.slice(0, 7);
+    const w15 = valsOnly.slice(0, 15);
+    let pos7 = 0, az7 = 0, pos15 = 0;
+    for (const v of w7) { if (v >= 2) pos7++; else az7++; }
+    for (const v of w15) { if (v >= 2) pos15++; }
+    const az15 = w15.length - pos15;
+    const diff15 = pos15 - az15;
+    let azSeq = 0;
+    for (const v of valsOnly) { if (v < 2) azSeq++; else break; }
+    const pague = pos7 >= 4 && pos15 >= 7 && azSeq <= 3 && diff15 >= 2;
+    const tome = az7 >= 5 || (pos15 <= 5 && azSeq >= 3);
+    let phase = 'neutro';
+    if (pague) phase = 'pague';
+    else if (tome) phase = 'tome';
+    return { phase, pos7, az7, pos15, azSeq, pague, tome, diff15 };
+}
+
+
+const firebaseConfig = {
+    apiKey: "AIzaSyCf5bcTMw5O3OZFCwKmuRrMoAg3A5o5erg",
+    authDomain: "aviatormax-ac28e.firebaseapp.com",
+    databaseURL: "https://aviatormax-ac28e-default-rtdb.firebaseio.com",
+    projectId: "aviatormax-ac28e",
+    storageBucket: "aviatormax-ac28e.firebasestorage.app",
+    messagingSenderId: "803925677451",
+    appId: "1:803925677451:web:92a8e97799adcf63ea0b8e",
+    measurementId: "G-91BL357JVK"
+};
+
+try {
+    if (window.location.protocol === 'file:') throw new Error('Modo local: hospede no ambiente autenticado original para receber velas ao vivo.');
+    const app = firebase.initializeApp(firebaseConfig);
+    const dbRef = app.database().ref(window.AP.graf + "/");
+
+    // Limita a consulta aos últimos 5000 registros (em vez do banco inteiro, que só
+    // cresce a cada dia) — resolve a lentidão no mobile. Continua com 'value' (não
+    // child_added) porque esse listener dispara de forma garantida a cada vela nova,
+    // sem risco de o gráfico travar esperando um evento que não chega.
+    dbRef.orderByKey().limitToLast(5000).on('value', (snapshot) => {
+        const data = snapshot.val();
+        if (!data) {
+            // Conectou, mas não há histórico: sai do "Conectando..." e avisa na janela de previsão
+            predSeries = [];
+            updateConnectionStatus('success');
+            updateMainBanner();
+            return;
+        }
+
+        // PREVISÃO: mesmo critério do apostamax.html — histórico inteiro (sem filtro de data),
+        // só registros com value + time + date, do mais antigo para o mais novo.
+        predSeries = buildApostaSeries(data);
+        updateMainBanner();
+
+        const _num = (v) => {
+            if (typeof v === 'number') return (v >= 1 && v <= 100000) ? v : null;
+            if (typeof v === 'string') {
+                const p = parseFloat(v.replace(/[xX]/g, '').trim());
+                return (!isNaN(p) && p >= 1 && p <= 100000) ? p : null;
+            }
+            return null;
+        };
+        const _extrair = (e) => {
+            if (e === null || e === undefined) return null;
+            let v = _num(e);
+            if (v !== null) return v;
+            if (typeof e === 'object') {
+                for (const c of ['value','crash','multiplier','mult','resultado','result','odd']) {
+                    if (e[c] !== undefined) { v = _num(e[c]); if (v !== null) return v; }
+                }
+                for (const k in e) { v = _num(e[k]); if (v !== null) return v; }
+            }
+            return null;
+        };
+
+        // DIA = 00:00 a 23:59 (horario local). Registros antigos nao tem o campo 'date',
+        // entao o dia sai da CHAVE: (a) chave que comeca com aaaa-mm-dd, ou (b) push-ID do
+        // Firebase (-Oaob...), cujos 8 primeiros caracteres guardam o instante da gravacao.
+        const _PUSH = '-0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz';
+        const _p2 = n => String(n).padStart(2, '0');
+        const _diaDaChave = (k) => {
+            if (/^\d{4}-\d{2}-\d{2}/.test(k)) return k.slice(0, 10);
+            if (k.length >= 8 && k[0] === '-') {
+                let t = 0;
+                for (let i = 0; i < 8; i++) {
+                    const c = _PUSH.indexOf(k[i]);
+                    if (c < 0) return '';
+                    t = t * 64 + c;
+                }
+                const dt = new Date(t);
+                if (isNaN(dt.getTime())) return '';
+                return dt.getFullYear() + '-' + _p2(dt.getMonth() + 1) + '-' + _p2(dt.getDate());
+            }
+            return '';
+        };
+
+        all_firebase_data = Object.entries(data)
+            .map(([chave, item]) => {
+                const v = _extrair(item);
+                if (v === null) return null;
+                const isObj = item && typeof item === 'object';
+                return {
+                    id: chave,
+                    val: v,
+                    time: isObj ? (item.time || '') : '',
+                    date: (isObj && item.date) ? item.date : _diaDaChave(chave)
+                };
+            })
+            .filter(Boolean)
+            .reverse();
+
+        // Identidade é a chave Firebase. Não descarta velas legítimas por horário/valor repetido.
+        // BLINDAGEM: nao confia so no campo 'date'. Andando da vela mais nova para a mais
+        // antiga, se o horario "sobe" (ex.: 00:03 -> 23:58) passamos pela meia-noite: tudo
+        // que vem depois disso e que diz ser do dia mais novo e, na verdade, de um dia antes.
+        (function corrigirViradas(arr) {
+            if (!arr.length) return;
+            const segs = t => {
+                const p = String(t).split(':').map(Number);
+                return (p.length >= 2 && !p.some(isNaN)) ? p[0] * 3600 + p[1] * 60 + (p[2] || 0) : null;
+            };
+            const rotulo = (s, off) => {
+                const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+                if (!m) return s;
+                const dt = new Date(+m[1], +m[2] - 1, +m[3] - off);
+                return dt.getFullYear() + '-' + _p2(dt.getMonth() + 1) + '-' + _p2(dt.getDate());
+            };
+            const ancora = arr[0].date;
+            let off = 0, prev = null;
+            arr.forEach(it => {
+                const s = segs(it.time);
+                if (s !== null) {
+                    if (prev !== null && s > prev + 3600) off++;
+                    prev = s;
+                }
+                if (off > 0 && it.date === ancora) it.date = rotulo(ancora, off);
+            });
+        })(all_firebase_data);
+
+
+        updateConnectionStatus('success');
+        v10SyncHistory();
+        applyDateFilter();
+    }, (error) => {
+        causalLive.cancelForGap();
+        updateConnectionStatus('error');
+        console.error(error);
+    });
+} catch (e) {
+    updateConnectionStatus('error');
+    if(window.location.protocol==='file:') document.getElementById('conn-text').textContent='Offline · hospede para conectar';
+    console.error('Firebase falhou:', e);
+}
+
+// Virada de dia: as 00:00 o filtro acompanha o novo dia e os padroes de repeticao reiniciam.
+(function viradaDoDia() {
+    const hojeStr = () => {
+        const n = new Date();
+        return n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0') + '-' + String(n.getDate()).padStart(2, '0');
+    };
+    let ultimoHoje = hojeStr();
+    setInterval(() => {
+        const h = hojeStr();
+        if (h === ultimoHoje) return;
+        const inp = document.getElementById('date-filter');
+        if (inp && inp.value === ultimoHoje) {
+            inp.value = h;
+            applyDateFilter();
+        }
+        ultimoHoje = h;
+    }, 15000);
+})();
+
+function applyDateFilter() {
+    let dateStr = document.getElementById('date-filter').value;
+    if (!dateStr) {
+        const now = new Date();
+        const offset = now.getTimezoneOffset() * 60000;
+        dateStr = (new Date(now - offset)).toISOString().split('T')[0];
+        document.getElementById('date-filter').value = dateStr;
+    }
+    
+    const [y, m, d] = dateStr.split('-');
+    const brDate = `${d}/${m}/${y}`;
+    
+    let parsedData = all_firebase_data.filter(item => {
+        if (!item.date) return false; // sem dia identificavel = nao conta como 'hoje'
+        return item.date === dateStr || item.date === brDate || item.date.includes(dateStr) || item.date.includes(brDate);
+    });
+    
+    // Filtro altera APENAS a visualização; o executor acompanha o fluxo global por chave.
+    full_historico = parsedData;
+    calcularMetricas();
+    renderGrids();
+    updateBotUI();
+}
+
+function updateConnectionStatus(status) {
+    const dot = document.getElementById('conn-dot');
+    const ping = document.getElementById('conn-ping');
+    const txt = document.getElementById('conn-text');
+    const box = document.getElementById('conn-status');
+    
+    if (status === 'success') {
+        dot.className = "relative inline-flex rounded-full h-2 w-2 bg-emerald-500";
+        ping.className = "animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75";
+        txt.textContent = "Conectado";
+        box.classList.add('border-emerald-500/30');
+    } else {
+        dot.className = "relative inline-flex rounded-full h-2 w-2 bg-rose-500";
+        ping.className = "animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75";
+        txt.textContent = "Erro na rede";
+        box.classList.add('border-rose-500/30');
+    }
+}
+
+/* AviatorMax v10 — aprendizagem causal de ciclos. Sem biblioteca externa, sem rede.
+   observe(v): recebe uma vela FECHADA. decide(key): sinal SOMENTE para a próxima.
+   Cada exemplo só é incorporado após fechar as três velas de seu desfecho.
+   Amostras do mesmo contexto não sobrepõem as três velas de resultado.
+   Frequências históricas NÃO são probabilidades futuras nem garantia de retorno. */
+class CausalPatternEngine {
+ constructor(config={}) {
+  // 2x seletivo mas com volume viável. 3x mais aberto (estava zerado). 10x HighTarget + fallback.
+  this.cfg=Object.assign({minN:18,z:1.645,thresholds:{'2x':{rate:.90,lower:.82},'35x':{rate:.84,lower:.74},'10x':{rate:.68,lower:.50}}},config);
+  this.reset();
+ }
+ reset(){this.values=[];this.queue=[];this.maps=new Map();this.lastIndex=new Map();this.tick=0;this.cache=null;}
+ features(v){
+  const n=v.length;if(n<12)return [];
+  const s=v.slice(-12), c=s.map(x=>x<2?'B':x<3?'L':x<5?'M':x<10?'H':'R');
+  const t=c.map(x=>x==='B'?'B':x==='R'?'R':'P');
+  const b=s.map(x=>x<2?'0':'1');
+  let blue=0,pos=0;for(let i=n-1;i>=0&&v[i]<2;i--)blue++;for(let i=n-1;i>=0&&v[i]>=2;i--)pos++;
+  let pink=-1;for(let i=n-1;i>=0;i--)if(v[i]>=10){pink=n-1-i;break;}
+  const p7=s.slice(-7).filter(x=>x>=2).length;
+  const last=s.at(-1);
+  const result=[];
+  for(const k of [2,3,4,5])result.push('cor'+k+':'+t.slice(-k).join(''));
+  for(const k of [2,3,4])result.push('faixa'+k+':'+c.slice(-k).join(''));
+  for(const k of [3,4,5,6])result.push('bin'+k+':'+b.slice(-k).join(''));
+  result.push('surf:'+Math.min(pos,6),'azuis:'+Math.min(blue,6),'fase:'+p7+':'+t.at(-1));
+  result.push('fase-cor:'+p7+':'+t.slice(-2).join(''));
+  if(pink>=0){const gap=Math.min(pink,30);result.push('casa:'+gap,'casa-cor:'+gap+':'+t.at(-1));}
+  // Valor arredondado
+  result.push('decimal:'+Math.floor(Math.min(last,20)*10));
+  // Padrões visuais dos prints (amarelo = entrar / vermelho = esperar):
+  // - após 1.00x (surf cedo / 1ª casa)
+  if(last>=1.00 && last<1.05) result.push('after1xx:1','surf-1xx:'+Math.min(pos,4));
+  // - pós-rosa recente (gap 1–8) com ponta positiva → entrada baixa boa
+  if(pink>=1 && pink<=8 && last>=2) result.push('posrosa-low:'+Math.min(pink,8));
+  // - xadrez / alternância (P B P ou B P B nos últimos 3)
+  if(t.length>=3){
+    const a=t.slice(-3).join('');
+    if(a==='PBP'||a==='BPB') result.push('xadrez:'+a);
+  }
+  // - dupla positiva recente
+  if(pos>=2 && blue===0) result.push('dupla-pos:'+Math.min(pos,5));
+  // - predominância forte nas 7
+  if(p7>=5) result.push('pred-forte:'+p7);
+  return result;
+ }
+ observe(value){
+  if(!Number.isFinite(value)||value<1)return false;
+  this.values.push(value);this.tick++;this.cache=null;
+  if(this.values.length>5000)this.values.shift();
+  const i=this.tick-1;
+  while(this.queue.length && this.queue[0].i+3<=i){
+   const q=this.queue.shift();const after=this.values.slice(-3);
+   const hits=[2,3,10].map(t=>after.findIndex(x=>x>=t));
+   for(const key of q.features){
+    const last=this.lastIndex.get(key);if(last!==undefined&&q.i-last<3)continue;
+    this.lastIndex.set(key,q.i);
+    let rows=this.maps.get(key);if(!rows){rows=[];this.maps.set(key,rows);}
+    rows.push({i:q.i,hits});
+    while(rows.length&&rows[0].i<this.tick-1800)rows.shift();
+   }
+  }
+  const features=this.features(this.values);if(features.length)this.queue.push({i,features});
+  return true;
+ }
+ lower(w,n){if(!n)return 0;const z=this.cfg.z,p=w/n,d=1+z*z/n;return (p+z*z/(2*n)-z*Math.sqrt(p*(1-p)/n+z*z/(4*n*n)))/d;}
+ assess(botKey){
+  const idx={'2x':0,'35x':1,'10x':2}[botKey];const lim=this.cfg.thresholds[botKey];
+  if(this.values.length<120)return {signal:false,reason:'Aquecimento: mínimo 120 velas fechadas',samples:0};
+  let best=null,observed=null;
+  for(const key of this.features(this.values)){
+   // Contextos curtos (cor2/bin3) são ruidosos — prioriza padrões mais longos p/ 90%+
+   if(/^(cor2|faixa2|bin3):/.test(key))continue;
+   const rows=(this.maps.get(key)||[]).filter(r=>r.i>=this.tick-1800);
+   const n=rows.length;if(n<this.cfg.minN)continue;
+   const w=rows.filter(r=>r.hits[idx]>=0).length,p=w/n,lower=this.lower(w,n);
+   const tail=rows.slice(-Math.max(6,Math.floor(n/3))),recent=tail.filter(r=>r.hits[idx]>=0).length/tail.length;
+   const g0r=rows.filter(r=>r.hits[idx]===0).length/n;
+   const item={signal:true,context:key,n,w,rate:p,lower,recent,g0:g0r};
+   // Prefere contexto com mais green na entrada (G0) — melhora EV sem gale pesado
+   const score=lower+Math.min(n,80)*.0001+g0r*0.04;
+   if(!observed||score>observed.score)observed={...item,score};
+   if(p<lim.rate||lower<lim.lower||recent<lim.rate-.04)continue;
+   // G0 mínimo razoável (permite mais volume sem abrir demais)
+   if(botKey==='2x'&&g0r<0.42)continue;
+   if(botKey==='35x'&&g0r<0.32)continue;
+   // Bonus maior para padrões prioritários do Shazam (5ª casa, xadrez, pós-rosa, pred-forte)
+   let bonus=0;
+   if(/casa:5\b|casa-cor:5:/.test(key))bonus=0.030;
+   else if(/xadrez:|posrosa-low|after1xx|surf-1xx|pred-forte|dupla-pos/.test(key))bonus=0.022;
+   else if(/casa:[3-7]\b|casa-cor:[3-7]:/.test(key))bonus=0.014;
+   const finalScore=score+bonus;
+   if(!best||finalScore>best.score)best={...item,score:finalScore};
+  }
+  if(!best)return {signal:false,reason:'Sem contexto com suporte e desempenho suficientes',samples:observed?observed.n:0,best:observed};
+  // Veto de mercado ao vivo — até 3 azuis permitido, 4+ bloqueia
+  const tip=this.values.at(-1);
+  let blues=0;for(let i=this.values.length-1;i>=0&&this.values[i]<2;i--)blues++;
+  const w10=this.values.slice(-10);
+  let maxRun=0,run=0;for(const v of w10){if(v<2){run++;maxRun=Math.max(maxRun,run);}else run=0;}
+  const pos7=this.values.slice(-7).filter(v=>v>=2).length;
+  const pos15=this.values.slice(-15).filter(v=>v>=2).length;
+  const isTome = (pos7 <= 2 && blues >= 3) || (pos15 <= 5 && maxRun >= 4) || (blues >= 4);
+  if(blues>=4)return {signal:false,reason:'Veto: 4+ azuis na ponta (momento ruim)',samples:best.n,best};
+  if(maxRun>=4)return {signal:false,reason:'Veto: 4+ azuis consecutivos nas últimas 10',samples:best.n,best};
+  if(pos7<3)return {signal:false,reason:'Veto: pred fraca nas 7 (<'+pos7+'/7)',samples:best.n,best};
+  if(tip<1.05&&botKey!=='2x')return {signal:false,reason:'Veto: ponta muito baixa',samples:best.n,best};
+  // TOME bloqueia 3x/10x; 2x só se G0 fraco
+  if(isTome && botKey!=='2x')return {signal:false,reason:'Veto: fase TOME (aguarda pague)',samples:best.n,best};
+  if(isTome && botKey==='2x' && best.g0<0.50)return {signal:false,reason:'Veto: TOME + G0 fraco no 2x',samples:best.n,best};
+  return best;
+ }
+ decide(key){return this.assess(key);}
+}
+if(typeof module!=='undefined'&&module.exports)module.exports={CausalPatternEngine};
+
+
+/* Extensão exclusiva do Bot 5–10x.
+   Alvo liquidado SEMPRE em 5x, fixado antes da entrada; 10x é referência de gatilho,
+   não segunda aposta, cashout automático nem garantia. Âncoras novas substituem antigas.
+   Slots são os minutos do relógio (como a referência de minutagem), uma entrada por
+   slot/âncora, G0–G2 e pausas preservadas. Não recupera slots expirados.
+   Flexibilidade = 0/1/2 conforme 1/3 pares de rosas com distância <=6 casas,
+   na janela das últimas 30 velas. Só reduz filtros/pausa deste modo, nunca stop.
+*/
+class HighTargetPatterns {
+ constructor(){this.reset();}
+ reset(){this.rows=[];this.used=new Set();this.anchor5=null;this.anchor10=null;this.serial=0;}
+ observe(value,ts){
+  const row={value,ts:Number.isFinite(ts)?ts:null,id:++this.serial};
+  this.rows.push(row);if(this.rows.length>5000)this.rows.shift();
+  // Âncora 5x: só 5.00–9.99 | Âncora 10x: ≥10.00
+  if(value>=5 && value<10)this.anchor5=row;
+  if(value>=10)this.anchor10=row;
+  if(this.used.size>2000){const keep=[...this.used].slice(-1000);this.used=new Set(keep);}
+ }
+ flexibility(){
+  const recent=this.rows.slice(-30),indices=[];
+  recent.forEach((r,i)=>{if(r.value>=10)indices.push(i);});
+  let close=0;for(let i=1;i<indices.length;i++)if(indices[i]-indices[i-1]<=6)close++;
+  return close>=3?2:close>=1?1:0;
+ }
+ gate(now){
+  const tail=this.rows.slice(-15),last=tail.at(-1),flex=this.flexibility();
+  if(tail.length<15)return {ok:false,flex,reason:'Aguardando 15 velas fechadas'};
+  if(!last||last.ts===null||now-last.ts>120000||now<last.ts)return {ok:false,flex,reason:'Aguardando fluxo atual com horário válido'};
+  let blues=0;for(let i=tail.length-1;i>=0&&tail[i].value<2;i--)blues++;
+  const pos=tail.slice(-7).filter(r=>r.value>=2).length;
+  // 4+ azuis consecutivos nas últimas 10 → bloqueia (zona vermelha)
+  let maxRun=0,run=0;for(const r of tail.slice(-10)){if(r.value<2){run++;maxRun=Math.max(maxRun,run);}else run=0;}
+  if(maxRun>=4)return {ok:false,flex,reason:'Veto: 4+ azuis consecutivos (momento ruim)'};
+  // Meta alta no 5-10x: pague razoável (até 3 azuis; flex afrouxa mais)
+  return {ok:pos>=4&&blues<=2+(flex>0?1:0),flex,reason:'Aguardando pague (pred + poucos azuis)'};
+ }
+ candidate(now){
+  const gate=this.gate(now);if(!gate.ok)return {signal:false,reason:gate.reason};
+  const choices=[];
+  // Minuto da ÚLTIMA vela fechada (Firebase) — igual para todos os clientes
+  const last=this.rows.at(-1);
+  const minute=(last&&last.ts!==null)?Math.floor(last.ts/60000):(Number.isFinite(now)?Math.floor(now/60000):null);
+  if(minute===null)return {signal:false,reason:'Sem horário na última vela'};
+  const add=(id,name,reference=5)=>{
+   if(!this.used.has(id))choices.push({signal:true,id,context:name,name,target:5,reference,flex:gate.flex,source:'high-pattern'});
+  };
+  // 5x âncora = 5.00–9.99 | 10x âncora = ≥10 | offsets em minutos de relógio
+  for(const [anchor,offsets,label,reference] of [[this.anchor5,[5,7],'5x (5–9.99)',5],[this.anchor10,[10,15],'10x+',10]]){
+   if(!anchor||anchor.ts===null)continue;
+   for(const offset of offsets){
+    if(minute===Math.floor(anchor.ts/60000)+offset)
+     add(`anchor:${reference}:${anchor.id}:${offset}`,`Minutagem ${label} · âncora ${new Date(anchor.ts).toLocaleTimeString('pt-BR')} +${offset} min`,reference);
+   }
+  }
+  const pinkIndices=[];this.rows.forEach((r,i)=>{if(r.value>=10)pinkIndices.push(i);});
+  if(pinkIndices.length){
+   const lastIndex=pinkIndices.at(-1),anchor=this.rows[lastIndex];
+   const houses=this.rows.length-1-lastIndex,next=houses+1,reset={},daily={},times={};
+   const day=ts=>{const d=new Date(ts);return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;};
+   const today=day(now);
+   // RESET: a seca de 23 casas limpa os padrões até a próxima rosa.
+   if(houses<23){
+    for(let i=pinkIndices.length-1;i>0;i--){
+     const gap=pinkIndices[i]-pinkIndices[i-1];if(gap>23)break;
+     reset[gap]=(reset[gap]||0)+1;
+    }
+   }
+   for(let i=1;i<pinkIndices.length;i++){
+    const a=this.rows[pinkIndices[i-1]],b=this.rows[pinkIndices[i]],gap=pinkIndices[i]-pinkIndices[i-1];
+    if(a.ts!==null&&b.ts!==null&&day(a.ts)===today&&day(b.ts)===today&&gap<=23)daily[gap]=(daily[gap]||0)+1;
+    if(a.ts!==null&&b.ts!==null&&a.ts>=now-7200000&&b.ts<=now){
+     const minutes=Math.max(1,Math.round((b.ts-a.ts)/60000));
+     if(b.ts>=a.ts&&minutes<=120)times[minutes]=(times[minutes]||0)+1;
+    }
+   }
+   for(const [counts,label] of [[reset,'Reset'],[daily,'Padrão do dia']]){
+    for(const [gap,n] of Object.entries(counts)){
+     // Mesma faixa iminente do dashboard: casa k-1, k ou k+1; frequência >=3 na casa k.
+     if(n>=5&&Number(gap)===next)
+      add(`house:${anchor.id}:${gap}`,`${label} · casa ${gap} · ${n} repetições · próxima casa ${next}`,10);
+    }
+   }
+   if(anchor.ts!==null){
+    for(const [gap,n] of Object.entries(times)){
+     if(n>=5&&minute===Math.floor(anchor.ts/60000)+Number(gap))
+      add(`time:${anchor.id}:${gap}`,`Tempo recorrente · +${gap} min após rosa · ${n} repetições nas últimas 2h`,10);
+    }
+   }
+  }
+  return choices[0]||{signal:false,reason:'Analisando Padrões'};
+ }
+ consume(p){if(p&&p.id)this.used.add(p.id);}
+}
+
+/* Mesmo executor em reprodução CSV e em tempo real: nunca liquida na vela do sinal. */
+class CausalBotRunner {
+ constructor(states=null,config={}){
+  this.engine=new CausalPatternEngine(config);this.high=new HighTargetPatterns();this.tick=0;this.log=[];
+  this.states=states||Object.fromEntries(['2x','35x','10x'].map(k=>[k,{}]));
+  for(const[k,b]of Object.entries(this.states)){
+   Object.assign(b,{wins:0,loss:0,hits:[0,0,0],seq:0,maxSeq:0,active:false,step:0,maxStep:2,target:k==='2x'?2:k==='35x'?3:5,pausaVelas:0,pauseUntilTick:-1,pauseReason:'',stopLossSeq:99,coolDownVelas:0,lossStreak:0,unitPnL:0,attempts:0,voids:0,triggerName:'',lastEvidence:null,lastAssessment:null});
+   b.triggerDesc='Contextos causais · G0–G2 · SEM pausa (sinais universais) · '+(k==='10x'?'alvo placar 5x':k==='35x'?'alvo 3x':'alvo 2x');
+  }
+ }
+ ingest(value,trade=true,ts=null,nowMs=Date.now()){
+  if(!this.engine.observe(value))return [];
+  this.high.observe(value,ts);
+  this.tick++;const results=[];
+  if(!trade)return results;
+  for(const[k,b]of Object.entries(this.states)){
+   if(b.active){
+    b.attempts++;
+    const hit=value>=b.target;
+    if(hit||b.step===b.maxStep){
+     const step=b.step;
+     if(hit){b.wins++;b.hits[step]++;b.seq++;b.maxSeq=Math.max(b.maxSeq,b.seq);b.lossStreak=0;b.unitPnL+=b.target-1-step;}
+     else{b.loss++;b.seq=0;b.lossStreak++;b.unitPnL-=3;}
+     // SEM cooldown: sinais universais (mesmo histórico → mesmo gatilho)
+     b.pauseUntilTick=-1;b.pauseReason='';b.lossStreak=0;
+     b.active=false;b.step=0;
+     const r={key:k,tick:this.tick,result:hit?'GREEN':'LOSS',step,value,target:b.target,reached10:value>=10,context:b.lastEvidence&&b.lastEvidence.context};
+     results.push(r);this.log.push(r);if(this.log.length>5000)this.log.shift();
+    }else b.step++;
+   }
+  }
+  this.arm(null,nowMs);return results;
+ }
+ arm(onlyKeys=null,nowMs=Date.now()){
+  for(const[k,b]of Object.entries(this.states)){
+   if(onlyKeys&&!onlyKeys.includes(k))continue;
+   if(b.active)continue;
+   if(this.tick<=b.pauseUntilTick)continue;
+   // Os bots 2x e 3x continuam exatamente com engine.decide e os mesmos limites.
+   let p;
+   if(k==='10x'){
+    p=this.high.candidate(nowMs);
+    if(!p.signal)p=this.engine.decide(k);
+   }else p=this.engine.decide(k);
+   b.lastAssessment=p;
+   if(p.signal){
+    b.active=true;b.step=0;b.lastEvidence=p;
+    if(k==='10x'){
+     b.target=5;b.referenceTarget=p.reference||10;
+     b.pausaVelas=0;
+     this.high.consume(p);
+    }
+    b.triggerName=p.source==='high-pattern'
+     ? `${p.name} · alvo do placar 5x · flexibilidade ${p.flex}/2`
+     : `${p.context} · histórico ${(p.rate*100).toFixed(1)}% em ${p.n} amostras · limite inferior ${(p.lower*100).toFixed(1)}% (não é garantia)`;
+   }
+  }
+ }
+ clearScore(key){
+  const b=this.states[key];if(!b)return;
+  // Zerar placar não interrompe ciclo aberto nem elimina pausa/stop.
+  Object.assign(b,{wins:0,loss:0,hits:[0,0,0],seq:0,maxSeq:0,unitPnL:0,attempts:0,voids:0});
+ }
+ cancelForGap(){
+  // Nunca cancela G1 ou G2: só anula se ainda está no step 0 (G0 ainda não resolvido).
+  // Ciclo iniciado (G0 → G1 → G2) é sempre respeitado até o fim.
+  for(const b of Object.values(this.states)){
+   if(b.active && b.step===0){
+    b.active=false;b.step=0;b.voids++;b.pauseUntilTick=-1;b.pauseReason='';
+   }
+  }
+ }
+}
+function parseV10CSV(text){
+ const rows=[];let invalid=0,lastNumber=0,lastTime=null,day=0;
+ const lines=String(text).replace(/^\uFEFF/,'').split(/\r?\n/);
+ for(const line of lines){
+  if(!line.trim()||/^\s*Resumo\s*$/i.test(line))continue;
+  const m=/^\s*vela\s+(\d+):\s*(\d+(?:[.,]\d+)?)x\s+às\s+(\d{2}):(\d{2}):(\d{2})\s*$/i.exec(line);
+  if(!m){invalid++;continue;}
+  const number=Number(m[1]),v=Number(m[2].replace(',','.')),h=+m[3],min=+m[4],sec=+m[5];
+  if(!Number.isFinite(v)||v<1||h>23||min>59||sec>59||number!==lastNumber+1)throw Error('CSV fora de ordem, vela inválida ou numeração com lacuna na linha: '+line);
+  const seconds=h*3600+min*60+sec;
+  if(lastTime!==null&&seconds<lastTime){if(lastTime-seconds>43200)day++;else throw Error('Horários fora de ordem: '+line);}
+  rows.push({val:v,time:m[3]+':'+m[4]+':'+m[5],number,elapsed:day*86400+seconds});lastNumber=number;lastTime=seconds;
+ }
+ if(invalid)throw Error(invalid+' linha(s) não reconhecida(s). Use o formato Resumo / vela N: 1.23x às HH:MM:SS.');
+ if(!rows.length)throw Error('Nenhuma vela válida no arquivo.');return rows;
+}
+function v10Interval(w,n){
+ if(!n)return '—';const z=1.96,p=w/n,d=1+z*z/n,c=(p+z*z/(2*n))/d,r=z*Math.sqrt(p*(1-p)/n+z*z/(4*n*n))/d;
+ return ((c-r)*100).toFixed(1)+'%–'+((c+r)*100).toFixed(1)+'%';
+}
+if(typeof module!=='undefined'&&module.exports)module.exports={CausalBotRunner,parseV10CSV,v10Interval};
+
+function seqAz(vals) { let s=0; for(const v of vals){if(v<2)s++;else break;} return s; }
+function seqPos(vals) { let s=0; for(const v of vals){if(v>=2)s++;else break;} return s; }
+
+function parseHorarioParaHoje(horaStr) {
+    if (!horaStr) return null;
+    const partes = horaStr.split(':').map(Number);
+    if (partes.length < 2) return null;
+    const d = new Date();
+    d.setHours(partes[0] || 0, partes[1] || 0, partes[2] || 0, 0);
+    return d;
+}
+
+const bots = {'2x':{},'35x':{},'10x':{}};
+let candleTick=0;
+let botFlashStates={'2x':null,'35x':null,'10x':null};
+const causalLive=new CausalBotRunner(bots);
+function checkTriggers(){causalLive.arm();}
+function processAutoBots(newVal){
+ const results=causalLive.ingest(newVal,true);candleTick=causalLive.tick;
+ for(const result of results)showBotResult(result.key,result.result);
+}
+let v10Ready=false,v10LastId=null,v10Day=null,v10AuditResults=null;
+function v10Today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function v10SetNote(text){const el=document.getElementById('v10-live-note');if(el)el.textContent=text;}
+function v10SyncHistory(){
+ const chronological=[...all_firebase_data].reverse();if(!chronological.length)return;
+ const newest=chronological.at(-1);
+ if(!v10Ready){
+  for(const row of chronological)causalLive.ingest(row.val,false,itemToTimestamp(row));
+  v10Ready=true;v10LastId=newest.id;v10Day=newest.date;
+  if(newest.date===v10Today()||newest.date===v10Today().split('-').reverse().join('/'))causalLive.arm();
+  candleTick=causalLive.tick;v10SetNote('Treino inicial: '+chronological.length+' velas. Placar começa agora; não conta resultados retrospectivos.');return;
+ }
+ if(newest.id===v10LastId)return;
+ const at=chronological.findIndex(r=>r.id===v10LastId);
+ if(at<0){
+  causalLive.cancelForGap();causalLive.engine=new CausalPatternEngine();causalLive.high.reset();
+  for(const row of chronological)causalLive.ingest(row.val,false,itemToTimestamp(row));
+  v10SetNote('Lacuna de histórico: reaprendizagem; ciclos interrompidos foram registrados como anulados.');
+ }else{
+  const delta=chronological.slice(at+1);
+  if(delta.length>1){
+   causalLive.cancelForGap();for(const row of delta)causalLive.ingest(row.val,false,itemToTimestamp(row));
+   v10SetNote(delta.length+' velas chegaram em lote: aprendizado sem simular entradas que não foram exibidas.');
+  }else{
+   const validDay=newest.date===v10Today()||newest.date===v10Today().split('-').reverse().join('/');
+   if(validDay){for(const result of causalLive.ingest(newest.val,true,itemToTimestamp(newest)))showBotResult(result.key,result.result);}
+   else{causalLive.cancelForGap();causalLive.ingest(newest.val,false,itemToTimestamp(newest));}
+   v10SetNote(validDay?'Ao vivo: resultado só na vela seguinte ao sinal. Placar da sessão; recarregar não recupera operações.':'Histórico antigo: aprendizado apenas, sem operar.');
+  }
+ }
+ v10LastId=newest.id;v10Day=newest.date;candleTick=causalLive.tick;
+ const valid=newest.date===v10Today()||newest.date===v10Today().split('-').reverse().join('/');
+ if(valid)causalLive.arm();
+}
+function v10UpdateStats(){
+ for(const[k,b]of Object.entries(bots)){
+  const el=document.getElementById('v10-stats-'+k);if(!el)continue;
+  const n=b.wins+b.loss,rate=n?(100*b.wins/n).toFixed(1)+'%':'—';
+  el.textContent=`Ciclos: ${rate} (${b.wins}/${n}) · G0 por ciclo: ${n?(100*b.hits[0]/n).toFixed(1)+'%':'—'} · G0/G1/G2: ${b.hits.join('/')} · saldo unitário: ${b.unitPnL.toFixed(1)} u · anulados: ${b.voids}`;
+  const ev=document.getElementById('v10-evidence-'+k);if(ev){
+   const pause=Math.max(0,b.pauseUntilTick-candleTick+1);
+   ev.textContent=b.active?'Sinal para vela futura. '+b.triggerName:(b.lastAssessment&&b.lastAssessment.reason)||'Buscando contexto com evidência suficiente';
+  }
+ }
+}
+async function v10RunAudit(){
+ const inp=document.getElementById('v10-csv'),out=document.getElementById('v10-audit-output'),btn=document.getElementById('v10-run');
+ if(!inp.files||!inp.files[0]){out.textContent='Selecione um dos CSVs de histórico.';return;}
+ btn.disabled=true;out.textContent='Reproduzindo cronologicamente no navegador…';
+ try{
+  await new Promise(resolve=>setTimeout(resolve,30));
+  const rows=parseV10CSV(await inp.files[0].text());
+  const from=Number(document.getElementById('v10-eval-from').value)||1;
+  if(!Number.isInteger(from)||from<1||from>rows.length)throw Error('A vela inicial deve estar entre 1 e '+rows.length+'.');
+  const r=new CausalBotRunner();
+  const preInput=document.getElementById('v10-prehistory');let preCount=0;
+  if(preInput.files&&preInput.files[0]){
+   const preRows=parseV10CSV(await preInput.files[0].text());const width=Math.min(10,rows.length);const matches=[];
+   for(let j=0;j<=preRows.length-width;j++)if(rows.slice(0,width).every((row,k)=>row.val===preRows[j+k].val&&row.time===preRows[j+k].time))matches.push(j);
+   if(matches.length!==1)throw Error('Pré-histórico sem alinhamento único de valor+horário com o início do CSV avaliado. Nenhuma vela posterior será usada.');
+   preCount=matches[0];for(const row of preRows.slice(0,preCount))r.ingest(row.val,false,row.elapsed*1000);
+  }
+  for(let i=0;i<rows.length;i++){r.ingest(rows[i].val,i>=from-1,rows[i].elapsed*1000,rows[i].elapsed*1000);if(i%300===0)await new Promise(resolve=>setTimeout(resolve,0));}
+  const labels={'2x':'2x','35x':'3x','10x':'5–10x (alvo 5x)'};
+  let html='<p>'+rows.length+' velas lidas. Pré-histórico externo anterior: '+preCount+' velas (trechos sobrepostos descartados). Avaliação da vela '+from+' até '+rows.length+'. Velas anteriores: somente treino causal. Pendente não é WIN nem LOSS.</p><div style="overflow:auto"><table class="v10-table"><thead><tr><th>Bot</th><th>WIN</th><th>LOSS</th><th>Ciclos</th><th>G0</th><th>G1</th><th>G2</th><th>IC95% descritivo</th><th>Saldo 1u</th><th>Pendente</th></tr></thead><tbody>';
+  for(const[k,b]of Object.entries(r.states)){const n=b.wins+b.loss;html+='<tr><td>'+labels[k]+'</td><td>'+b.wins+'</td><td>'+b.loss+'</td><td>'+(n?(b.wins/n*100).toFixed(1)+'%':'Sem operações')+'</td>'+b.hits.map(x=>'<td>'+x+'</td>').join('')+'<td>'+v10Interval(b.wins,n)+'</td><td>'+b.unitPnL.toFixed(1)+'</td><td>'+(b.active?'G'+b.step:'Não')+'</td></tr>';}
+  html+='</tbody></table></div><p>Saldo: 1 unidade por tentativa, sem progressão. Assertividade de ciclo inclui até 3 tentativas e não equivale a lucro. IC descritivo não corrige seleção de padrões, dependência temporal ou ajustes de política.</p>';
+  out.innerHTML=html;
+  v10AuditResults={version:10,file:inp.files[0].name,rows:rows.length,externalPrehistory:preCount,evaluationFrom:from,config:r.engine.cfg,states:r.states,log:r.log};
+  document.getElementById('v10-export').disabled=false;
+ }catch(e){out.textContent='Não foi possível testar: '+e.message;v10AuditResults=null;document.getElementById('v10-export').disabled=true;}
+ finally{btn.disabled=false;}
+}
+function v10ExportAudit(){if(!v10AuditResults)return;const u=URL.createObjectURL(new Blob([JSON.stringify(v10AuditResults,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download='auditoria-aviatormax-v10.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);}
+
+function showBotResult(botKey, result) {
+    botFlashStates[botKey] = result;
+    updateBotUI();
+    setTimeout(() => {
+        botFlashStates[botKey] = null;
+        updateBotUI();
+    }, 4000);
+}
+
+function updateBotUI() {
+    v10UpdateStats();
+    for(const key in bots) {
+        const b = bots[key];
+        
+        document.getElementById(`b${key}-wins`).innerText = b.wins;
+        document.getElementById(`b${key}-loss`).innerText = b.loss;
+        document.getElementById(`b${key}-seq`).innerText = b.seq;
+        document.getElementById(`b${key}-maxseq`).innerText = b.maxSeq;
+        for (let k = 0; k <= b.maxStep; k++) {
+            const hEl = document.getElementById(`b${key}-g${k}-hit`);
+            if (hEl) hEl.innerText = b.hits[k];
+        }
+        
+        const sigEl = document.getElementById(`bot${key}-signal`);
+        const statusEl = document.getElementById(`bot${key}-status`);
+        
+        if(botFlashStates[key]) {
+            let res = botFlashStates[key];
+            let cClass = res === 'GREEN' ? 'bg-emerald-500' : 'bg-rose-500';
+            
+            statusEl.className = "px-3 py-1 bg-slate-800 rounded-full text-xs font-bold text-slate-400";
+            statusEl.innerText = "Calculando...";
+            
+            sigEl.className = `rounded-xl p-4 border border-slate-800 bg-slate-950/60 mb-5 text-center flex items-center justify-center min-h-[64px]`;
+            sigEl.innerHTML = `<div class="${cClass} text-white px-5 py-1.5 rounded-lg text-sm font-black uppercase shadow-lg tracking-widest flex items-center gap-2"><i class="fa-solid fa-bolt"></i> ${res}</div>`;
+            continue;
+        }
+
+        if(b.active) {
+            statusEl.className = "px-3 py-1 bg-amber-500/20 border border-amber-500/50 rounded-full text-xs font-bold text-amber-400 animate-pulse";
+            statusEl.innerText = "Operando";
+            
+            sigEl.className = "rounded-xl p-4 border border-amber-500 bg-amber-500/10 mb-5 text-center text-xs font-bold text-amber-400 tracking-wider uppercase transition-all duration-300 glow-amber flex flex-col justify-center min-h-[64px]";
+            
+            let gText = b.step === 0 ? "ENTRADA PRINCIPAL" : `GALE ${b.step}`;
+            let enterAfter = causalLive.engine.values.length ? causalLive.engine.values.at(-1).toFixed(2) : "?.??";
+            let strategyText = b.triggerName ? `Estratégia: ${b.triggerName}${key==='10x'?' · ALVO 5.00x (referência '+b.referenceTarget+'x)':''}` : `Buscando alvo de ${b.target.toFixed(2)}x`;
+            
+            sigEl.innerHTML = `<span class="block">⚠️ SINAL ATIVO - ${gText} ⚠️</span>
+                               <span class="block text-xs font-black text-white mt-1">ENTRAR APÓS: <span class="text-sky-400">${enterAfter}x</span></span>
+                               <span class="text-[10px] text-amber-500/80 mt-1 block">${strategyText}</span>`;
+        } else {
+            const restantes = b.pausaVelas ? Math.max(0, b.pauseUntilTick - candleTick) : 0;
+            statusEl.className = "px-3 py-1 bg-slate-800 rounded-full text-xs font-bold text-slate-400";
+            statusEl.innerText = restantes > 0 ? "Cooldown " + restantes : "Analisando";
+            
+            sigEl.className = "rounded-xl p-4 border border-slate-800 bg-slate-950/60 mb-5 text-center transition-all duration-300 flex flex-col items-center justify-center min-h-[64px]";
+            sigEl.innerHTML = `<span class="text-xs font-black text-sky-400 text-center">Analisando Padrões</span>`;
+        }
+    }
+}
+
+function clearBot(key) {
+    causalLive.clearScore(key);botFlashStates[key]=null;updateBotUI();
+}
+
+/* ============================================================================
+   MOTOR DE PREVISÃO — cópia fiel do apostamax.html (mesmos detectores, mesmos
+   pesos, mesmas faixas). Entrada: velas da MAIS ANTIGA para a MAIS NOVA.
+   Saída: { label, band, conf, note } — o `label` é exatamente o sinal do apostamax:
+   'BUSCAR 10X+' | 'BUSCAR 3X-5X+' | 'BAIXO (~2.00X)' | 'MUITO BAIXO (~1.50X)' |
+   'AGUARDANDO' | 'TOME (RISCO ALTO)' | 'BUSCANDO SINAL'.
+   Obs.: o detPayingColumn do apostamax.html dispara ReferenceError (usa a variável
+   `negativas`, que não existe) e é descartado pelo try/catch dele — ou seja, nunca
+   entra na pontuação. Aqui ele fica de fora de propósito para o resultado ser igual.
+   ========================================================================== */
+const apostaPredict = (function () {
+    const WINDOW_14 = 14;
+    const WINDOW_COLORS = 25;
+    const TOLERANCE_ROSE = 3;
+    const MIN_REPEAT_ROSE = 2;
+    const MAX_ROSE_INTERVAL = 23;
+    const MAX_ROSE_CUTOFF = 26;
+
+    let rosePatterns = [];
+
+    function calcRosePatterns(vals) {
+        const roseIdx = [];
+        for (let i = 0; i < vals.length; i++) {
+            if (vals[i] >= 10) roseIdx.push(i);
+        }
+        const lastRoseIndex = roseIdx.length ? roseIdx[roseIdx.length - 1] : -1;
+        const sinceLastRose = vals.length > 0 && lastRoseIndex >= 0 ? vals.length - 1 - lastRoseIndex : MAX_ROSE_INTERVAL + 1;
+        if (sinceLastRose > MAX_ROSE_INTERVAL) return [];
+        const newIntervals = [];
+        for (let i = roseIdx.length - 1; i >= 1; i--) {
+            const interval = roseIdx[i] - roseIdx[i - 1];
+            if (interval > MAX_ROSE_INTERVAL) break;
+            newIntervals.push(interval);
+        }
+        newIntervals.reverse();
+        const intervalCounts = {};
+        newIntervals.forEach(interval => {
+            intervalCounts[interval] = (intervalCounts[interval] || 0) + 1;
+        });
+        const patterns = Object.keys(intervalCounts).map(interval => ({
+            interval: parseInt(interval),
+            count: intervalCounts[interval]
+        }));
+        patterns.sort((a, b) => a.interval - b.interval);
+        return patterns;
+    }
+
+    function bandForPrediction(score) {
+        // thresholds um pouco mais conservadores para reduzir falsos positivos de 10x
+        if (score > 0.62) return 'BUSCAR 10X+';
+        if (score > 0.28) return 'BUSCAR 3X-5X+';
+        if (score > 0.08) return 'BAIXO (~2.00X)';
+        return 'MUITO BAIXO (~1.50X)';
+    }
+
+    function detWindowFrequency(vals) {
+        const N = Math.min(WINDOW_14, vals.length);
+        if (N < 4) return null;
+        const sub = vals.slice(-N);
+        const rosa = sub.filter(v => v >= 10).length;
+        const roxo = sub.filter(v => v >= 2 && v < 10).length;
+        const azul = sub.filter(v => v < 2).length;
+        let moment = '—';
+        let vote = 0;
+        if (rosa >= 1 && (roxo + rosa) > 2 && azul <= 2) {
+            moment = 'PAGUE (Alto RTP) - Forte';
+            vote = 1;
+        }
+        else if (roxo >= 2 && azul <= 3 && rosa === 0) {
+            moment = 'PAGUEZINHO (Roxinhos) - Médio';
+            vote = 0.5;
+        }
+        else if (azul > roxo && azul > rosa) {
+            moment = 'Tome (Casa Recolhe)';
+            vote = -1;
+        }
+        else if (roxo > azul && roxo >= rosa && roxo > 0) {
+            moment = 'Paguezinho (Roxinhos) - Fraco';
+            vote = 0.3;
+        } else if (rosa > azul && rosa >= roxo && roxo > 0) {
+            moment = 'Explorar Altas (Rosado)';
+            vote = 0.8;
+        }
+        return { name: `Frequência ${N}`, vote, strength: 0.4, note: `Azul:${azul} Roxo:${roxo} Rosa:${rosa} | Momento: ${moment}`, moment };
+    }
+
+    function detRepeatRoses(vals) {
+        const roseIdx = [];
+        for (let i = 0; i < vals.length; i++) {
+            if (vals[i] >= 10) roseIdx.push(i);
+        }
+        if (rosePatterns.length === 0) return null;
+        const lastRosePos = roseIdx[roseIdx.length - 1];
+        const sinceLastRose = vals.length - 1 - lastRosePos;
+        if (sinceLastRose > MAX_ROSE_CUTOFF) return null;
+        const strongestPattern = rosePatterns.reduce((max, current) => {
+            return (current.count > max.count || max.count === undefined) ? current : max;
+        }, { count: -1 });
+        if (strongestPattern.count < MIN_REPEAT_ROSE) return null;
+        const patternInterval = strongestPattern.interval;
+        const minAfter = Math.max(1, patternInterval - TOLERANCE_ROSE);
+        const maxAfter = Math.min(patternInterval + TOLERANCE_ROSE, MAX_ROSE_INTERVAL);
+        if (sinceLastRose >= minAfter && sinceLastRose <= maxAfter) {
+            // quanto mais repetições e mais perto do centro do intervalo, maior o peso
+            const distCenter = Math.abs(sinceLastRose - patternInterval);
+            const strengthBoost = Math.min(0.95, 0.72 + strongestPattern.count * 0.04 - distCenter * 0.03);
+            return {
+                name: 'Repetição de Rosas',
+                vote: 1,
+                strength: strengthBoost,
+                note: `PADRÃO ATIVO: Intervalo ${patternInterval} (±${TOLERANCE_ROSE}). ENTRAMOS AGORA! (Repetição: ${strongestPattern.count}x)`
+            };
+        } else if (sinceLastRose < minAfter) {
+            return {
+                name: 'Repetição de Rosas',
+                vote: 0.45,
+                strength: 0.55,
+                note: `Aguardando entrada. Próxima rosa esperada em ${minAfter}–${maxAfter} casas (Faltam ${minAfter - sinceLastRose} casas)`
+            };
+        } else if (sinceLastRose > maxAfter) {
+            return {
+                name: 'Repetição de Rosas',
+                vote: -0.15,
+                strength: 0.25,
+                note: `Padrão de ${patternInterval} QUEBRADO. Rodadas sem rosa: ${sinceLastRose}`
+            };
+        }
+        return null;
+    }
+
+    function detColorPatternRepeat(vals) {
+        const N = Math.min(WINDOW_COLORS, vals.length);
+        if (N < 6) return null;
+        const sub = vals.slice(-N);
+        const map = sub.map(v => v >= 10 ? 'S' : (v >= 2 ? 'R' : 'A'));
+        const maxPat = 5;
+        for (let L = maxPat; L >= 2; L--) {
+            const pat = map.slice(-L).join('');
+            const priorSection = map.slice(0, map.length - L).join('');
+            const lastIndex = priorSection.lastIndexOf(pat);
+            if (lastIndex !== -1) {
+                const nextExpectedIndex = lastIndex + L;
+                let nextExpectedColorLetter = '';
+                let vote = 0;
+                let strength = 0.35;
+                if (nextExpectedIndex < map.length) {
+                    nextExpectedColorLetter = map[nextExpectedIndex];
+                    if (nextExpectedColorLetter === 'S') vote = 1;
+                    else if (nextExpectedColorLetter === 'R') vote = 0.5;
+                    else if (nextExpectedColorLetter === 'A') vote = -0.5;
+                } else {
+                    nextExpectedColorLetter = '—';
+                    vote = 0.1;
+                }
+                const expectedDisplay = nextExpectedColorLetter === 'S' ? 'ROSA' : (nextExpectedColorLetter === 'R' ? 'ROXA' : (nextExpectedColorLetter === 'A' ? 'AZUL' : 'INCERTO'));
+                return {
+                    name: `Padrão cores (L=${L})`,
+                    vote,
+                    strength,
+                    note: `Padrão ${pat} repetido. Próxima: ${expectedDisplay}`,
+                    metaNextColor: nextExpectedColorLetter
+                };
+            }
+        }
+        return null;
+    }
+
+    function detSurf(vals) {
+        let seq = 0;
+        for (let i = vals.length - 1; i >= 0; i--) {
+            if (vals[i] >= 2) seq++;
+            else break;
+        }
+        if (seq >= 4 && seq <= 9) {
+            const strength = Math.min(0.2 + 0.08 * (seq - 4), 0.8);
+            return {
+                name: `Surf (${seq}x)`,
+                vote: 1,
+                strength,
+                note: `Sequência de ${seq} velas >=2x (puxado por 5x+ ou roxo baixo)`
+            };
+        }
+        return null;
+    }
+
+    function detOneX(vals) {
+        if (vals.length < 1) return null;
+        if (vals[vals.length - 1] === 1.00) {
+            return {
+                name: 'Estratégia 1.00x',
+                vote: 1,
+                strength: 0.25,
+                note: 'Última vela = 1.00x → entrada de baixo risco sugerida (chance de 4x+ ou rosa)'
+            };
+        }
+        return null;
+    }
+
+    function detFifthAfterRose(vals) {
+        const lastRose = (() => { for (let i = vals.length - 1; i >= 0; i--) if (vals[i] >= 10) return i; return -1; })();
+        if (lastRose < 0) return null;
+        const rel = vals.length - 1 - lastRose;
+        if (rel >= 4 && rel <= 5) {
+            return {
+                name: '5ª Casa (pós-rosa)',
+                vote: 1,
+                strength: 0.25,
+                note: `${rel} casas desde última rosa; atenção na 4ª/5ª para outra rosa`
+            };
+        }
+        return null;
+    }
+
+    function detXadrez(vals) {
+        const N = Math.min(10, vals.length);
+        if (N < 6) return null;
+        const sub = vals.slice(-N);
+        const mapC = sub.map(v => v >= 10 ? 2 : (v >= 2 ? 1 : 0));
+        let alt = true;
+        for (let i = 1; i < mapC.length; i++) {
+            if (mapC[i] === mapC[i - 1] || mapC[i] === 2 || mapC[i - 1] === 2) { alt = false; break; }
+        }
+        if (alt) {
+            return {
+                name: 'Xadrez (alt. roxo/azul)',
+                vote: 0.3,
+                strength: 0.3,
+                note: `Alternância detectada (${N} velas)`
+            };
+        }
+        const last3 = mapC.slice(-3);
+        if (last3.length === 3 && last3[0] === 0 && last3[1] === 0 && last3[2] !== 2) {
+            return {
+                name: 'Xadrez quebrado→2 Azuis',
+                vote: -1,
+                strength: 0.45,
+                note: 'Xadrez quebrou em 2 azuis seguidas — risco de mais azuis'
+            };
+        }
+        return null;
+    }
+
+    function detTwoPlusCluster(vals) {
+        const sub = vals.slice(-8);
+        let foundPair = false;
+        for (let i = 0; i < sub.length - 1; i++) {
+            if (sub[i] >= 2 && sub[i + 1] >= 2) { foundPair = true; break; }
+        }
+        if (foundPair) {
+            return {
+                name: 'Cluster >=2x',
+                vote: 1,
+                strength: 0.2,
+                note: 'Pares >=2x podem puxar velas 5x'
+            };
+        }
+        return null;
+    }
+
+    function detHugeSpikePattern(vals) {
+        if (vals.length < 6) return null;
+        const last = vals[vals.length - 1];
+        if (last >= 48) {
+            const prev7 = vals.slice(-8, -1);
+            const prev6 = vals.slice(-7, -1);
+            const ok7 = prev7.length === 7 && prev7.every(v => v < 50);
+            const ok6 = prev6.length === 6 && prev6.every(v => v < 50);
+            if (ok7 || ok6) {
+                return {
+                    name: 'Pico >48x pós 6-7<50',
+                    vote: 1,
+                    strength: 0.35,
+                    note: `Pico alto após ${ok7 ? 7 : 6} velas <50x`
+                };
+            }
+        }
+        return null;
+    }
+
+    function detBlueStreak(vals) {
+        let seq = 0;
+        for (let i = vals.length - 1; i >= 0; i--) {
+            if (vals[i] < 2) seq++;
+            else break;
+        }
+        if (seq >= 3) {
+            const strength = 0.3 + 0.1 * (seq - 3);
+            return {
+                name: `Sequência Azuis (${seq})`,
+                vote: -1,
+                strength: Math.min(strength, 0.7),
+                note: `Sequência de ${seq} azuis - cuidado, pode puxar até 10 azuis`
+            };
+        }
+        return null;
+    }
+
+    function detFourBlueStreak(vals) {
+        if (vals.length < 4) return null;
+        const last4 = vals.slice(-4);
+        const isFourBlue = last4.every(v => v < 2);
+        if (isFourBlue) {
+            return {
+                name: '4 Azuis Seguidos',
+                vote: 0,
+                strength: 1.0,
+                note: '4 Azuis Seguidos detectados — Alto Risco/Aguardando momento'
+            };
+        }
+        return null;
+    }
+
+    // No apostamax este detector só preenche as caixinhas de médias na tela, mas ele
+    // ENTRA na pontuação (vote 0, strength 0.1) e por isso dilui o score — mantido.
+    function detAverages(vals) {
+        if (vals.length === 0) return null;
+        return {
+            name: 'Médias (Saída Segura)',
+            vote: 0,
+            strength: 0.1,
+            note: 'Médias (piso azul 1.10x / roxo 2.00x / rosa 10.00x)'
+        };
+    }
+
+    // Mesma ordem do apostamax (a ordem importa na soma de ponto flutuante).
+    const DETECTORS = [
+        detFourBlueStreak,
+        detWindowFrequency,
+        detRepeatRoses,
+        detColorPatternRepeat,
+        detSurf,
+        detOneX,
+        detFifthAfterRose,
+        detXadrez,
+        detTwoPlusCluster,
+        detHugeSpikePattern,
+        detBlueStreak,
+        detAverages
+    ];
+
+    function aggregateAll(values) {
+        const reports = [];
+        for (const fn of DETECTORS) {
+            try {
+                const r = fn(values);
+                if (r) reports.push(r);
+            } catch (e) {
+                console.error('Erro no detector:', fn.name, e);
+            }
+        }
+        let score = 0, wsum = 0;
+        const scoringReports = reports.filter(r => r.name !== '4 Azuis Seguidos');
+        scoringReports.forEach(r => {
+            let vote = r.vote || 0;
+            const strength = r.strength || 0.15;
+            if (r.name.startsWith('Padrão cores') && r.metaNextColor === 'A' && vote > 0) {
+                vote = -0.1;
+            }
+            score += vote * strength;
+            wsum += strength;
+        });
+        const final = wsum ? score / wsum : 0;
+        return { reports, score: final, conf: Math.min(Math.abs(final), 0.99) };
+    }
+
+    return function predict(values) {
+        if (!values || values.length === 0) {
+            return { label: 'BUSCANDO SINAL', band: '~1.50x', conf: 0, note: 'Nenhum dado para previsão. Aguardando velas...' };
+        }
+        rosePatterns = calcRosePatterns(values);
+        const agg = aggregateAll(values);
+        const score = agg.score;
+        let band = bandForPrediction(score);
+        let note = '';
+        const fourBlueDet = agg.reports.find(r => r.name === '4 Azuis Seguidos');
+        if (fourBlueDet) {
+            return { label: 'AGUARDANDO', band: '4 Azuis Seguidos', conf: agg.conf, note: fourBlueDet.note };
+        }
+        const roseDet = agg.reports.find(r => r.name === 'Repetição de Rosas');
+        const winDet = agg.reports.find(r => r.name && r.name.startsWith('Frequência'));
+        if (winDet && winDet.moment.includes('Tome')) {
+            return { label: 'TOME (RISCO ALTO)', band: 'No signals (TOME)', conf: agg.conf, note: 'Predominância AZUL — EVITAR SINAIS' };
+        }
+        if (roseDet && roseDet.vote > 0.6 && roseDet.strength >= 0.7) {
+            band = 'BUSCAR 10X+';
+            note = `SINAL DE ROSA FORTE: ${roseDet.note}`;
+            // conf um pouco mais alta quando o padrão de casas está batendo
+            agg.conf = Math.min(0.92, Math.max(agg.conf, roseDet.strength * 0.9));
+        } else if (score < 0.62 && band === 'BUSCAR 10X+') {
+            band = 'BUSCAR 3X-5X+';
+            note = note || 'Análise de múltiplos sinais. Favor observar médias.';
+        } else {
+            note = note || 'Análise de múltiplos sinais. Favor observar médias.';
+        }
+        // calibração leve da confiança: evita confianças ridículas em mercado ruim
+        try {
+            if (typeof marketState !== 'undefined' && marketState && marketState.isLongBlue) {
+                agg.conf = Math.min(agg.conf, 0.35);
+            }
+        } catch (e) {}
+        return { label: band, band, conf: agg.conf, note };
+    };
+})();
+
+// Série usada pela previsão — idêntica ao processAndRenderHistory do apostamax.html
+// (aceita também o campo `multiplier`, que é como o bridge grava as velas em alguns bancos)
+function buildApostaSeries(data) {
+    return Object.values(data)
+        .filter(item => item && (item.value || item.multiplier) && item.time && item.date)
+        .map(item => parseFloat(item.value || item.multiplier))
+        .slice(-50000);
+}
+
+function getTimeDiffStr(tOld, tNew) {
+    if(!tOld || !tNew || tOld === '--:--' || tNew === '--:--') return 'N/A';
+    
+    const pOld = tOld.split(':').map(Number);
+    const pNew = tNew.split(':').map(Number);
+    
+    let dOld = new Date(); dOld.setHours(pOld[0]||0, pOld[1]||0, pOld[2]||0, 0);
+    let dNew = new Date(); dNew.setHours(pNew[0]||0, pNew[1]||0, pNew[2]||0, 0);
+    
+    if (dNew < dOld) { dNew.setDate(dNew.getDate() + 1); }
+    
+    let diff = dNew - dOld;
+    let hh = Math.floor(diff / 3600000);
+    let mm = Math.floor((diff % 3600000) / 60000);
+    let ss = Math.floor((diff % 60000) / 1000);
+    
+    let mmStr = mm.toString().padStart(2, '0');
+    let ssStr = ss.toString().padStart(2, '0');
+    
+    if (hh > 0) return `${hh}:${mmStr}:${ssStr} hs`;
+    return `${mmStr}:${ssStr} min`;
+}
+
+function calcularMetricas() {
+    if (!full_historico.length) return;
+    const valsOnly = full_historico.map(h => h.val);
+
+    // Casas desde Rosa
+    const lastPinkIdx = valsOnly.findIndex(v => v >= 10);
+    currentHousesSincePink = lastPinkIdx === -1 ? valsOnly.length + 1 : lastPinkIdx + 1;
+
+    document.getElementById('kpi-casas').textContent = currentHousesSincePink;
+    document.getElementById('kpi-casas-bar').style.width = Math.min(100, (currentHousesSincePink/23)*100) + '%';
+    document.getElementById('sidebar-houses-count').textContent = currentHousesSincePink + '/23';
+    document.getElementById('sidebar-houses-bar').style.width = Math.min(100, (currentHousesSincePink/23)*100) + '%';
+
+    // Market Health
+    const ul14 = valsOnly.slice(0, 14);
+    const pos = ul14.filter(v => v >= 2).length;
+    marketState.posPercent = Math.round((pos / ul14.length) * 100);
+    marketState.isPosDom   = pos > ul14.length / 2;  
+    marketState.isLongBlue = seqAz(valsOnly) >= 4;
+    // Fase pague/tome — mesma para todos (só histórico)
+    const pt = detectMarketPhase(valsOnly);
+    marketState.phase = pt.phase;
+    marketState.pos7 = pt.pos7;
+    marketState.az7 = pt.az7;
+    marketState.pos15 = pt.pos15;
+    marketState.azSeq = pt.azSeq;
+
+    const pPct = document.getElementById('kpi-mercado-pct');
+    const pBadge = document.getElementById('kpi-mercado-badge');
+    
+    pPct.textContent = marketState.posPercent + '%';
+    
+    if (marketState.isLongBlue) {
+        pPct.className = 'text-3xl font-extrabold text-rose-500 font-mono-custom';
+        pBadge.textContent = 'Negativo'; pBadge.className = 'text-[9px] bg-rose-500/10 text-rose-400 px-1.5 py-0.5 rounded font-bold uppercase';
+    } else if (marketState.isPosDom) {
+        pPct.className = 'text-3xl font-extrabold text-emerald-400 font-mono-custom';
+        pBadge.textContent = 'Positivo'; pBadge.className = 'text-[9px] bg-emerald-500/10 text-emerald-400 px-1.5 py-0.5 rounded font-bold uppercase';
+    } else {
+        pPct.className = 'text-3xl font-extrabold text-amber-400 font-mono-custom';
+        pBadge.textContent = 'Instável'; pBadge.className = 'text-[9px] bg-amber-500/10 text-amber-400 px-1.5 py-0.5 rounded font-bold uppercase';
+    }
+
+    // RTP & Stats
+    const rtpW = valsOnly.slice(0, 100);
+    const posCount = rtpW.filter(v => v >= 2.0).length;
+    const posPct = rtpW.length > 0 ? Math.round((posCount / rtpW.length) * 100) : 0;
+    const negPct = 100 - posPct;
+    document.getElementById('kpi-rtp-pos').textContent = `${posPct}%`;
+    document.getElementById('kpi-rtp-neg').textContent = `${negPct}%`;
+
+    const giantPinksIdx = [];
+    valsOnly.forEach((v, i) => { if (v >= 50) giantPinksIdx.push(i); });
+
+    let countPinksSinceLastGiant = 0;
+    if (giantPinksIdx.length > 0) {
+        const lastGiantIdx = giantPinksIdx[0];
+        for (let i = 0; i < lastGiantIdx; i++) {
+            if (valsOnly[i] >= 10 && valsOnly[i] < 50) countPinksSinceLastGiant++;
+        }
+    } else {
+        countPinksSinceLastGiant = valsOnly.filter(v => v >= 10 && v < 50).length;
+    }
+    document.getElementById('kpi-rosas50').textContent = countPinksSinceLastGiant;
+
+    // Marco de tempo do último 50x+ (ou início dos dados do dia, se ainda não saiu
+    // nenhum) — usado pelo contador ao vivo "Tempo atual sem 50x" no modal.
+    if (giantPinksIdx.length > 0) {
+        const t = full_historico[giantPinksIdx[0]].time;
+        ultimoMarco50xTime = t || null;
+    } else if (full_historico.length > 0) {
+        // Sem 50x ainda hoje: conta desde a vela mais antiga do dia carregado.
+        ultimoMarco50xTime = full_historico[full_historico.length - 1].time || null;
+    } else {
+        ultimoMarco50xTime = null;
+    }
+
+    // Configurando Data pro Modal
+    if (giantPinksIdx.length >= 2) {
+        const idx1 = giantPinksIdx[0]; // Último (Mais Recente)
+        const idx2 = giantPinksIdx[1]; // Penúltimo (Anterior)
+        
+        let countInterval = 0;
+        // Percorrendo de idx1+1 até idx2-1 para pegar apenas as rosas *entre* eles
+        for(let i = idx1 + 1; i < idx2; i++) {
+            if (valsOnly[i] >= 10 && valsOnly[i] < 50) countInterval++;
+        }
+        
+        const time1 = full_historico[idx1].time || '--:--';
+        const time2 = full_historico[idx2].time || '--:--';
+        
+        modalData50x.val1 = full_historico[idx1].val.toFixed(2) + 'x';
+        modalData50x.time1 = time1;
+        modalData50x.val2 = full_historico[idx2].val.toFixed(2) + 'x';
+        modalData50x.time2 = time2;
+        modalData50x.duration = getTimeDiffStr(time2, time1); // Calc time diff
+        modalData50x.pinksCount = countInterval;
+    } else {
+        modalData50x.val1 = 'N/A';
+        modalData50x.time1 = '--:--';
+        modalData50x.val2 = 'N/A';
+        modalData50x.time2 = '--:--';
+        modalData50x.duration = '--:--';
+        modalData50x.pinksCount = '-';
+    }
+
+    // Averages
+    const az5 = valsOnly.filter(v => v < 2).slice(0, 5);
+    const rx5 = valsOnly.filter(v => v >= 2 && v < 10).slice(0, 5);
+    const rs5 = valsOnly.filter(v => v >= 10).slice(0, 5);
+    const avgA = az5.length ? az5.reduce((a,b)=>a+b,0)/az5.length : 1.15;
+    const avgR = rx5.length ? rx5.reduce((a,b)=>a+b,0)/rx5.length : 4.25;
+    const avgS = rs5.length ? rs5.reduce((a,b)=>a+b,0)/rs5.length : 12.00;
+    
+    document.getElementById('avg-blue').textContent   = Math.max(1.10, avgA * 0.88).toFixed(2) + 'x';
+    document.getElementById('avg-purple').textContent = Math.max(2.00, avgR * 0.87).toFixed(2) + 'x';
+    document.getElementById('avg-pink').textContent   = Math.max(10.00, avgS * 0.80).toFixed(2) + 'x';
+
+    // full_historico está mais novo -> mais antigo; para tempo precisamos da ordem cronológica
+    const itemsChrono = [...full_historico].reverse();
+    lastFullHistoryWithTime = itemsChrono;
+    analysePatterns(valsOnly, itemsChrono);
+    bot10xGaps = calcularBot10xGaps(valsOnly);
+}
+
+function timeToMinutes(t) {
+    if (!t || t === '--:--') return null;
+    const p = String(t).split(':').map(Number);
+    if (p.length < 2 || p.some(isNaN)) return null;
+    return p[0] * 60 + p[1] + (p[2] || 0) / 60;
+}
+
+function itemToTimestamp(it) {
+    // monta Date a partir de date (YYYY-MM-DD) + time (HH:MM[:SS])
+    if (!it || !it.date || !it.time) return null;
+    const tParts = String(it.time).split(':').map(Number);
+    if (tParts.length < 2 || tParts.some(isNaN)) return null;
+    const rawDate=String(it.date);
+    let dParts;
+    if(/^\d{4}-\d{2}-\d{2}$/.test(rawDate))dParts=rawDate.split('-').map(Number);
+    else if(/^\d{2}\/\d{2}\/\d{4}$/.test(rawDate))dParts=rawDate.split('/').reverse().map(Number);
+    else return null;
+    if(tParts[0]<0||tParts[0]>23||tParts[1]<0||tParts[1]>59||(tParts[2]||0)<0||(tParts[2]||0)>59)return null;
+    const dt = new Date(dParts[0], dParts[1] - 1, dParts[2], tParts[0], tParts[1], tParts[2] || 0);
+    if(dt.getFullYear()!==dParts[0]||dt.getMonth()!==dParts[1]-1||dt.getDate()!==dParts[2])return null;
+    if (isNaN(dt.getTime())) return null;
+    return dt.getTime();
+}
+
+function getMinutosDesdeRosa() {
+    // minutos desde a última rosa (≥10x), usando lastFullHistoryWithTime (cronológico)
+    // fallback: estima ~20s por casa se não houver timestamp
+    if (lastFullHistoryWithTime && lastFullHistoryWithTime.length) {
+        const chrono = lastFullHistoryWithTime;
+        for (let i = chrono.length - 1; i >= 0; i--) {
+            if (chrono[i].val >= 10) {
+                const ts = itemToTimestamp(chrono[i]);
+                if (ts !== null) {
+                    // floor: só conta o minuto depois de completar (2:37 → 2 min, não 3)
+                    return Math.max(0, Math.floor((Date.now() - ts) / 60000));
+                }
+                break;
+            }
+        }
+    }
+    // fallback por casas (média ~18s por vela ≈ 0.3 min)
+    if (typeof currentHousesSincePink === 'number' && currentHousesSincePink > 0) {
+        return Math.max(0, Math.floor(currentHousesSincePink * 0.3));
+    }
+    return null;
+}
+
+function computeTimeGaps(items) {
+    // items: array de {val, time, date} na ordem mais antiga -> mais nova
+    // Só considera rosas das ÚLTIMAS 2 HORAS (janela rolante).
+    const WINDOW_MS = 2 * 60 * 60 * 1000;
+    const now = Date.now();
+    const pinks = [];
+    items.forEach((it, i) => {
+        if (it.val < 10) return;
+        const ts = itemToTimestamp(it);
+        if (ts === null) return;
+        if (now - ts > WINDOW_MS) return; // fora da janela de 2h
+        const mins = timeToMinutes(it.time);
+        if (mins === null) return;
+        pinks.push({ idx: i, mins, ts, date: it.date, time: it.time });
+    });
+    const gaps = {};
+    for (let i = 0; i < pinks.length - 1; i++) {
+        // diff real em minutos (usa timestamp, não só o relógio do dia)
+        let diffMin = (pinks[i + 1].ts - pinks[i].ts) / 60000;
+        if (diffMin < 0) continue;
+        const m = Math.max(1, Math.round(diffMin));
+        if (m <= 120) {
+            gaps[m] = (gaps[m] || 0) + 1;
+        }
+    }
+    return gaps;
+}
+
+function analysePatterns(valsOnly, itemsWithTime) {
+    const pinkIdx = [];
+    valsOnly.forEach((v, i) => { if (v >= 10) pinkIdx.push(i); });
+
+    // --- DIA (tudo, gaps 1-23) ---
+    pinkGaps = {};
+    if (pinkIdx.length >= 2) {
+        for (let i = 0; i < pinkIdx.length - 1; i++) {
+            const gap = pinkIdx[i + 1] - pinkIdx[i];
+            if (gap >= 1 && gap <= 23) {
+                pinkGaps[gap] = (pinkGaps[gap] || 0) + 1;
+            }
+        }
+    }
+
+    // --- RESET (só desde o último gap > 23) ---
+    // valsOnly = mais nova primeiro → pinkIdx[0] = rosa mais recente.
+    // Anda do mais NOVO pro mais antigo; ao achar gap > 23 PARA (é o reset).
+    // Tudo antes do reset é descartado. Se a 1ª distância já for >23,
+    // resetGaps fica vazio até surgir a 2ª rosa do novo ciclo.
+    resetGaps = {};
+    if (pinkIdx.length >= 2) {
+        for (let i = 0; i < pinkIdx.length - 1; i++) {
+            const gap = pinkIdx[i + 1] - pinkIdx[i];
+            if (gap > 23) break; // reset: não conta este nem os mais antigos
+            if (gap >= 1) {
+                resetGaps[gap] = (resetGaps[gap] || 0) + 1;
+            }
+        }
+    }
+
+    // --- TEMPO (minutos entre rosas) ---
+    if (itemsWithTime && itemsWithTime.length) {
+        timeGaps = computeTimeGaps(itemsWithTime);
+        // atualiza marco da última rosa para o contador ao vivo
+        for (let i = itemsWithTime.length - 1; i >= 0; i--) {
+            if (itemsWithTime[i].val >= 10) {
+                const ts = itemToTimestamp(itemsWithTime[i]);
+                if (ts !== null) { ultimoMarcoRosaTs = ts; break; }
+            }
+        }
+    } else {
+        timeGaps = {};
+    }
+
+    // badges
+    document.getElementById('patterns-badge-count').textContent = Object.keys(pinkGaps).length;
+    const rb = document.getElementById('reset-badge-count');
+    if (rb) rb.textContent = Object.keys(resetGaps).length;
+    const tb = document.getElementById('time-badge-count');
+    if (tb) tb.textContent = Object.keys(timeGaps).length;
+
+    // se o sidebar estiver aberto, redesenha
+    if (!document.getElementById('patterns-sidebar').classList.contains('translate-x-full')) {
+        renderPatternsSidebar();
+    }
+}
+
+function openPatternsMode(mode) {
+    patternsMode = mode;
+    renderPatternsSidebar();
+    toggleSidebar(true);
+}
+
+function renderPatternsSidebar() {
+    const container = document.getElementById('sidebar-patterns-list');
+    const titleIcon = document.getElementById('sidebar-title-icon');
+    const titleText = document.getElementById('sidebar-title-text');
+    const descEl = document.getElementById('sidebar-desc');
+    const resetInfo = document.getElementById('sidebar-reset-info');
+    const next = currentHousesSincePink;
+
+    let gaps, unitLabel, colorCls, borderCls, icon, title, desc;
+
+    if (patternsMode === 'reset') {
+        gaps = resetGaps;
+        unitLabel = 'Casas';
+        // cor normal NÃO é verde — verde só quando isNear (iminente), igual ao modo dia
+        colorCls = 'text-slate-300';
+        borderCls = 'border-slate-600';
+        icon = 'fa-rotate';
+        title = 'Padrões desde o Reset';
+        desc = 'Conta apenas as repetições de intervalos de casas entre rosas (≥10x) desde o último reset (quando passaram 23 casas sem nenhuma rosa). Ao resetar, a contagem zera e começa de novo. Verde = casa iminente (próxima a entrar).';
+        titleIcon.className = 'fa-solid fa-rotate text-emerald-400';
+        titleText.className = 'text-sm font-extrabold tracking-wide text-emerald-400';
+    } else if (patternsMode === 'time') {
+        gaps = timeGaps;
+        unitLabel = 'min';
+        colorCls = 'text-sky-400';
+        borderCls = 'border-sky-500';
+        icon = 'fa-hourglass-half';
+        title = 'Intervalos de Tempo (últimas 2h)';
+        desc = 'Mostra quantas vezes cada intervalo de tempo (em minutos) entre duas rosas (≥10x) se repetiu nas últimas 2 horas. Verde = minuto iminente (próximo da entrada). Padrões >2h são limpos automaticamente.';
+        titleIcon.className = 'fa-solid fa-hourglass-half text-sky-400';
+        titleText.className = 'text-sm font-extrabold tracking-wide text-sky-400';
+    } else {
+        gaps = pinkGaps;
+        unitLabel = 'Casas';
+        colorCls = 'text-pink-400';
+        borderCls = 'border-pink-500';
+        icon = 'fa-clock-rotate-left';
+        title = 'Padrões do Dia';
+        desc = 'Mostra quantas vezes cada intervalo de casas entre rosas (≥10x) se repetiu no dia atual (sem reset).';
+        titleIcon.className = 'fa-solid fa-clock-rotate-left text-pink-500';
+        titleText.className = 'text-sm font-extrabold tracking-wide text-pink-400';
+    }
+
+    titleText.textContent = title;
+    descEl.textContent = desc;
+
+    const tempoWrap = document.getElementById('sidebar-tempo-sem-rosa-wrap');
+    if (tempoWrap) {
+        if (patternsMode === 'time') {
+            tempoWrap.classList.remove('hidden');
+            atualizarTempoSemRosa();
+        } else {
+            tempoWrap.classList.add('hidden');
+        }
+    }
+
+    const keys = Object.keys(gaps).map(Number).sort((a, b) => a - b);
+
+    if (patternsMode === 'reset') {
+        const totalReps = keys.reduce((s, k) => s + gaps[k], 0);
+        resetInfo.textContent = totalReps
+            ? `Desde o último reset: ${totalReps} intervalos registrados`
+            : 'Nenhum padrão desde o último reset (ou ainda não houve reset)';
+    } else if (patternsMode === 'time') {
+        resetInfo.textContent = keys.length
+            ? `${keys.length} intervalos nas últimas 2 horas`
+            : 'Nenhum intervalo nas últimas 2 horas';
+    } else {
+        resetInfo.textContent = 'Repetições do dia inteiro (sem reset por 23 casas)';
+    }
+
+    if (!keys.length) {
+        container.innerHTML = `<p class="text-xs text-slate-500 italic text-center mt-4">Nenhum padrão detectado neste modo.</p>`;
+        return;
+    }
+
+    container.innerHTML = keys.map(k => {
+        const cnt = gaps[k];
+        let isNear = false;
+        let labelMain = '';
+        let sub = '';
+
+        if (patternsMode === 'time') {
+            labelMain = `${k} min`;
+            sub = `Intervalo de ~${k} minuto${k > 1 ? 's' : ''} entre rosas`;
+            // verde SOMENTE no minuto EXATO (não ±1 — evita vários verdes ao mesmo tempo)
+            const minsNow = getMinutosDesdeRosa();
+            isNear = (minsNow !== null) && (k === minsNow);
+            if (isNear && minsNow !== null) {
+                sub = `Agora exatamente ${minsNow} min desde a última rosa — iminente`;
+            }
+        } else {
+            isNear = [k - 1, k, k + 1].includes(next);
+            labelMain = k > 1 ? `${k} Casas` : `${k} Casa`;
+            sub = `Gatilho: ${Math.max(1, k - 1)}ª, ${k}ª e ${k + 1}ª casa`;
+        }
+
+        const nearBadge = isNear ? '<span class="text-emerald-400 text-[9px] ml-1">● IMINENTE</span>' : '';
+        const leftBorder = isNear ? 'border-emerald-500' : borderCls;
+        const txtCls = isNear ? 'text-emerald-400' : colorCls;
+
+        return `<div class="bg-slate-900 border-l-4 ${leftBorder} rounded-r-xl p-3 mb-2 border border-slate-800">
+            <div class="flex justify-between items-center">
+                <span class="text-xs font-bold ${txtCls}">${patternsMode === 'time' ? '⏱️' : '🩷'} ${labelMain} ${nearBadge}</span>
+                <span class="text-xs font-bold text-emerald-400 font-mono-custom">${cnt}x</span>
+            </div>
+            <div class="text-[10px] text-slate-400 mt-1">${sub}</div>
+        </div>`;
+    }).join('');
+}
+
+function updateMainBanner() {
+    const banner = document.getElementById('signal-banner');
+    const pred = apostaPredict(predSeries);
+    const labelText = pred.label.replace('BUSCAR ', '');          // 10X+ | 3X-5X+ | BAIXO (~2.00X) | MUITO BAIXO (~1.50X) | AGUARDANDO | TOME (RISCO ALTO)
+    const confPct = (pred.conf * 100).toFixed(0) + '%';
+
+    let icon, border, bg, color, glow;
+    if (pred.label.includes('TOME') || pred.label.includes('AGUARDANDO')) {
+        icon = 'fa-ban';    border = '#e11d48'; bg = 'rgba(225, 29, 72, 0.1)';   color = '#fb7185'; glow = 'glow-red';
+    } else if (pred.label.includes('10X+')) {
+        icon = 'fa-gem';    border = '#ec4899'; bg = 'rgba(236, 72, 153, 0.1)';  color = '#f472b6'; glow = 'glow-pink';
+    } else if (pred.label.includes('3X-5X+')) {
+        icon = 'fa-rocket'; border = '#8b5cf6'; bg = 'rgba(139, 92, 246, 0.1)';  color = '#a78bfa'; glow = 'glow-purple';
+    } else {
+        icon = 'fa-eye';    border = '#3b82f6'; bg = 'rgba(59, 130, 246, 0.1)';  color = '#93c5fd'; glow = 'glow-blue';
+    }
+
+    banner.className = 'rounded-2xl p-4 border text-center font-extrabold text-sm tracking-widest uppercase transition-all duration-500 flex items-center justify-center gap-3 min-h-[56px] ' + glow;
+    banner.style.borderColor = border; banner.style.backgroundColor = bg; banner.style.color = color;
+    banner.innerHTML = `<i class="fa-solid ${icon} text-lg"></i> <div class="flex flex-col"><span class="text-xs opacity-70 mb-0.5">PRÓXIMA:</span><span>${labelText}</span><span class="text-[10px] opacity-70 mt-0.5 tracking-normal">Índice heurístico: ${confPct} (não é probabilidade)</span></div>`;
+}
+updateBotUI();
+(function pageSessionClock(){
+ const openedAt=0; // performance.now() já mede o tempo desde a navegação.
+ function tick(){
+  const seconds=Math.floor((performance.now()-openedAt)/1000);
+  const el=document.getElementById('session-uptime');
+  if(el)el.textContent=[Math.floor(seconds/3600),Math.floor(seconds/60)%60,seconds%60].map(n=>String(n).padStart(2,'0')).join(':');
+  // Não opera desconectado, em dias antigos, ou sobre um candle desatualizado.
+  const newest=all_firebase_data[0];
+  const liveDay=newest&&(newest.date===v10Today()||newest.date===v10Today().split('-').reverse().join('/'));
+  const connected=document.getElementById('conn-text');
+  if(v10Ready&&liveDay&&connected&&connected.textContent==='Conectado'){
+   // O timer apenas habilita a minutagem. Nunca reavalia 2x/3x ou força contexto causal.
+   const b=bots['10x'];
+   if(!b.active&&causalLive.tick>b.pauseUntilTick){
+    const candidate=causalLive.high.candidate(Date.now());
+    if(candidate.signal){causalLive.arm(['10x']);updateBotUI();}
+   }
+  }
+ }
+ tick();setInterval(tick,1000);
+})();
+</script>
+
+</body>
+</html>
